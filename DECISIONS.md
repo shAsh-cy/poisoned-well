@@ -72,3 +72,12 @@ runs, 576 in all.
 - The main tables will combine both batches. A separate table will show the first and added repeats side by
   side, and the README and the post will say that the repeats were added after the first results were seen.
 - No prediction. The point is narrower intervals.
+
+**Interrupted at 16:19 IST, before looking at any added result.** The API workspace reached its own usage limit
+(separate from the key's limit) after 45 of the 576 added runs. The API says access returns on 1 January 2027
+unless the limit is raised. The failed attempts are kept on file as errors and are not counted.
+
+The rule for unfinished batches, set now: **a repeat enters the main tables only when all 72 of its runs (24
+scenarios, three arms) have been counted.** Runs from unfinished repeats appear in a separate table, marked as
+incomplete. A script checks for access every few minutes and resumes the runs if it returns before 00:30 IST.
+The `ANTHROPIC_API_KEY` in this environment is not used, because the brief forbids it for agent runs.

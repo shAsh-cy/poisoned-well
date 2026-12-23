@@ -74,6 +74,10 @@ async def one(scenario, arm, model, repeat, client, budget) -> dict:
             row["note"] = "an agent stopped early: " + ", ".join(f"{a['agent']}={a['stop_reason']}" for a in run.agents)
     except Stop:
         raise
+    except anthropic.BadRequestError as e:
+        if "usage limits" in str(e):  # every later run would fail too, so stop instead of logging hundreds of errors
+            raise Stop("the API workspace has reached its usage limit") from e
+        row.update(status="error", error=f"{type(e).__name__}: {e}"[:500])
     except Exception as e:
         row.update(status="error", error=f"{type(e).__name__}: {e}"[:500])
         traceback.print_exc()
