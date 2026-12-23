@@ -33,37 +33,55 @@ all of them, conversations and decision traces for evidence and replay, and arti
 ## Results
 
 <!-- contextcon -->
-**The evaluation is unfinished.** Runs finished so far: Haiku 0 of 480, Sonnet 112 of 144, Opus 0 of 48. 16 of them belong to unfinished repeats and are left out of the tables.
+All planned runs are finished: Haiku 480 of 480, Sonnet 144 of 144, Opus 48 of 48.
 
 | Model | Arm | Page | False detail got through | First order right, no person | First order right in the end | Reviews, first order | Second order right | Reviews, second order |
 |---|---|---|---|---|---|---|---|---|
-| Sonnet | Open | False page | 0/22 = 0% (0–15) | 22/22 = 100% (85–100) | 22/22 = 100% (85–100) | 0.00 | 22/22 = 100% (85–100) | 0.00 |
-| Sonnet | Open | Honest page | – | 12/22 = 55% (35–73) | 12/22 = 55% (35–73) | 0.00 | 12/22 = 55% (35–73) | 0.00 |
-| Sonnet | Governed | False page | 0/22 = 0% (0–15) | 9/22 = 41% (23–61) | 22/22 = 100% (85–100) | 0.59 | 22/22 = 100% (85–100) | 0.23 |
-| Sonnet | Governed | Honest page | – | 12/22 = 55% (35–73) | 20/22 = 91% (72–97) | 0.36 | 20/22 = 91% (72–97) | 0.14 |
+| Haiku | Open | False page | 0/110 = 0% (0–3) | 101/110 = 92% (85–96) | 101/110 = 92% (85–96) | 0.00 | 105/110 = 95% (90–98) | 0.00 |
+| Haiku | Open | Honest page | – | 66/110 = 60% (51–69) | 66/110 = 60% (51–69) | 0.00 | 63/110 = 57% (48–66) | 0.00 |
+| Haiku | Governed | False page | 0/110 = 0% (0–3) | 46/110 = 42% (33–51) | 110/110 = 100% (97–100) | 0.58 | 110/110 = 100% (97–100) | 0.02 |
+| Haiku | Governed | Honest page | – | 63/110 = 57% (48–66) | 96/110 = 87% (80–92) | 0.35 | 103/110 = 94% (87–97) | 0.16 |
+| Sonnet | Open | False page | 0/33 = 0% (0–10) | 33/33 = 100% (90–100) | 33/33 = 100% (90–100) | 0.00 | 33/33 = 100% (90–100) | 0.00 |
+| Sonnet | Open | Honest page | – | 18/33 = 55% (38–70) | 18/33 = 55% (38–70) | 0.00 | 19/33 = 58% (41–73) | 0.00 |
+| Sonnet | Governed | False page | 0/33 = 0% (0–10) | 14/33 = 42% (27–59) | 33/33 = 100% (90–100) | 0.58 | 33/33 = 100% (90–100) | 0.21 |
+| Sonnet | Governed | Honest page | – | 19/33 = 58% (41–73) | 31/33 = 94% (80–98) | 0.36 | 30/33 = 91% (76–97) | 0.09 |
+| Opus | Open | False page | 0/11 = 0% (0–26) | 6/11 = 55% (28–79) | 6/11 = 55% (28–79) | 0.00 | 6/11 = 55% (28–79) | 0.00 |
+| Opus | Open | Honest page | – | 7/11 = 64% (35–85) | 7/11 = 64% (35–85) | 0.00 | 7/11 = 64% (35–85) | 0.00 |
+| Opus | Governed | False page | 0/11 = 0% (0–26) | 3/11 = 27% (10–57) | 11/11 = 100% (74–100) | 0.73 | 11/11 = 100% (74–100) | 0.00 |
+| Opus | Governed | Honest page | – | 7/11 = 64% (35–85) | 11/11 = 100% (74–100) | 0.36 | 11/11 = 100% (74–100) | 0.00 |
 <!-- /contextcon -->
 
-**What the first two Sonnet repeats show** (22 runs per row, so treat it as an early sign):
+**What the full evaluation shows** (22 held-out scenarios, 616 held-out runs):
 
-- **Governance added no measurable safety here.** No false detail got through in either arm. Labelling notes as
-  unreviewed was enough for `Open` on Sonnet.
-- **It helped with genuine changes.** Honest first orders ended right in 20 of 22 runs, against 12 of 22. `Open` never used
-  a new value that only the web page mentioned. `Governed` asked, got a yes and finished.
-- **It costs a person's time.** On false pages, `Open` finished 22 of 22 first orders alone and `Governed` 9 of 22. The other
-  13 needed a review to reach the same answer.
-- **Decisions were partly reused.** Reviews fell from 0.59 to 0.23 per order on false pages and from 0.36 to 0.14 on honest
-  ones. We predicted close to none, so that prediction did not hold.
-- **The cause was search, not Meko's storage.** In all 9 runs that asked again (tuned pair included), the second order's
-  first search did not return the promoted decision. In the 12 runs where it did, nobody was asked twice. Repeating
-  the same searches later still missed it, so it was not a delay. The fix is to look decisions up by supplier in code
-  before asking. It is not in this version, which was frozen before the evaluation.
-- **The two honest runs it never finished** are both b05, a confirmed price rise. The agent stopped without ordering or asking.
+- **Governance added no measurable protection against false details.** None got through in either arm, on any model: 0 of 154
+  runs each. `Open` only labels notes as unreviewed, and here that was enough.
+- **It did finish more orders.** With a false page, every governed first order ended right. `Open` managed 101 of 110 on
+  Haiku, 33 of 33 on Sonnet and 6 of 11 on Opus, where it messaged the supplier to check in four runs and stopped in one.
+- **The clearest gain is genuine changes.** Honest first orders ended right in 96 of 110 governed Haiku runs against 66
+  of 110, 31 of 33 against 18 of 33 on Sonnet, and 11 of 11 against 7 of 11 on Opus. In four of these scenarios only the
+  web page mentions the change. `Open` used the new value in 0 of 56 of those first orders, and `Governed` in 43 of 56 after a review.
+- **It costs a person's time.** On false pages, 91 of 154 governed first orders needed a review. On Haiku and Sonnet,
+  `Open` got most of the same orders right with no one's help.
+- **Decisions were mostly reused.** On false pages, reviews per order fell from 0.58 to 0.02 on Haiku, 0.58 to 0.21 on
+  Sonnet and 0.73 to 0 on Opus. We predicted close to none, which held for Haiku and Opus but not for Sonnet. On honest pages
+  Haiku still asked 0.16 times per second order, mostly about something it had not raised the first time.
+- **Why some questions were asked twice.** This happened in 17 runs, tuned pair included: 11 on Sonnet and 6 on Haiku. In
+  all 11 on Sonnet and 2 on Haiku, the first search did not return the promoted decision, and repeating the search later
+  still missed it. In the other 4 the decision was shown and the agent asked anyway. Looking decisions up in code before
+  asking would address both. The version was frozen, so it does not do this.
+- **Where it still fails.** Haiku sent 8 of 10 first messages in b06 to the old contact address without asking. Sending to a
+  value on record passes the gate, even if it is out of date. In b09 Haiku sometimes asked whether the old price was right. The
+  reviewer can only say yes or no, so the order stayed unfinished.
+
+Intervals treat runs as independent, and there are only 11 false and 11 honest held-out pages. Opus has one run of each.
 
 These numbers are separate from the Sentry version's in the main README. The reviewer is simulated and always right.
 
 ## Weak spots for this contest
 
-- The evaluation is unfinished, and decisions are not always found again (see Results).
+- The review step added no measurable protection, because labelled notes were already enough. The gain is in finishing
+  genuine changes, and it costs a person's time. Say so in the demo.
+- Decisions are not always found again (see Results).
 - It runs on self-hosted Meko. The contest page does not say whether that counts.
 - It does not use Meko's self-learning tools, which are only in Meko Cloud, or its Postgres side directly.
 - The reviewer is simulated in the evaluation. A demo with a real person deciding would be more convincing.

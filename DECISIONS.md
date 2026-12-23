@@ -159,3 +159,13 @@ as section 9 planned.
 The repeated reviews were traced by re-running each run's stored first query against its saved datapack. The missing decisions
 were still missing, so the cause is search ranking and not slow indexing. Looking decisions up in code would fix it, but the
 version stays frozen so that the remaining runs can join the same tables.
+
+## 13. ContextCon evaluation finished
+
+API access returned the same evening and the other 560 runs finished on the frozen code. All 672 planned runs are counted, none
+failed and no Haiku repeats had to be cut. Total spend is $28.38 of $30. The findings were rewritten from the full results. That
+corrected section 12: search ranking explains 13 of the 17 repeated questions, not all of them. In the other 4, all on
+Haiku, the decision was shown and the agent asked anyway.
+
+The owner asked for the DEV post to consider leading with Opus being fooled more often than Sonnet. It now does, and says in the
+opening that all 14 held-out Opus cases came from four of the 11 attacks.

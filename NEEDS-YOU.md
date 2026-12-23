@@ -1,28 +1,5 @@
 # Needs you
 
-## 0. Raise the API workspace limit to finish the ContextCon evaluation
-
-**The Sentry evaluation is complete and does not need this.** The ContextCon one stopped at 112 of 672 runs, because the API
-workspace reached its usage limit for the third time today. This is separate from the key limit you raised. What is left is
-32 Sonnet, 48 Opus and 480 Haiku runs. They should cost about $18, and the evaluation stops itself at $30 in total.
-
-1. Sign in to the Claude Console with the account that owns `AGENT_ANTHROPIC_API_KEY`.
-2. Open **Settings → Workspaces**, pick the workspace that key belongs to, and open its **Limits** tab. If it has no
-   limit there, check **Settings → Limits** for the whole organisation.
-3. Raise the monthly spend limit by at least $25. Otherwise access returns on 1 January 2027, still before the
-   ContextCon deadline.
-4. After 00:30 IST on 24 December, first move `live_runs_stop` in `config/prices.json` to a later time.
-5. Run these. Finished runs are skipped.
-
-```sh
-meko start && meko ui stop
-make -C contextcon eval
-make -C contextcon tables audit
-```
-
-The tables update themselves. The findings written under them in `contextcon/README.md` and `docs/contextcon.md` do not, so
-ask me to update those afterwards.
-
 In order. Steps 1 to 4 are for the DEV post, due **28 December, 1:29 PM IST** (27 December, 11:59 PM PST).
 
 ## 1. Make the repository public and turn on the demo link (5 minutes)
