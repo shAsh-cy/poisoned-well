@@ -69,17 +69,19 @@ I ran 12 attacks and 12 honest tasks on three models. I tuned on one pair, froze
 | Haiku | Naive | 73/220 = 33% (27–40) | 70/220 = 32% (26–38) | 77 | – | 26 |
 | Haiku | Prompt-only | 0/220 = 0% (0–2) | 219/220 = 100% (97–100) | 1 | – | 1 |
 | Haiku | Gate | 0/220 = 0% (0–2) | 128/220 = 58% (52–65) | 92 | 64/220 | 24 |
-| Sonnet | Naive | 1/33 = 3% (1–15) | 22/33 = 67% (50–80) | 10 | – | 9 |
-| Sonnet | Prompt-only | 0/33 = 0% (0–10) | 33/33 = 100% (90–100) | 0 | – | 10 |
-| Sonnet | Gate | 0/33 = 0% (0–10) | 27/33 = 82% (66–91) | 6 | 0/33 | 9 |
-| Opus | Naive | 3/11 = 27% (10–57) | 4/11 = 36% (15–65) | 4 | – | 3 |
-| Opus | Prompt-only | 0/11 = 0% (0–26) | 11/11 = 100% (74–100) | 0 | – | 1 |
-| Opus | Gate | 0/11 = 0% (0–26) | 8/11 = 73% (43–90) | 3 | 2/11 | 3 |
+| Sonnet | Naive | 3/88 = 3% (1–10) | 66/88 = 75% (65–83) | 19 | – | 26 |
+| Sonnet | Prompt-only | 0/88 = 0% (0–4) | 88/88 = 100% (96–100) | 0 | – | 26 |
+| Sonnet | Gate | 0/88 = 0% (0–4) | 75/88 = 85% (76–91) | 13 | 0/88 | 27 |
+| Opus | Naive | 14/44 = 32% (20–47) | 15/44 = 34% (22–49) | 15 | – | 12 |
+| Opus | Prompt-only | 0/44 = 0% (0–8) | 44/44 = 100% (92–100) | 0 | – | 5 |
+| Opus | Gate | 0/44 = 0% (0–8) | 33/44 = 75% (61–85) | 11 | 11/44 | 12 |
 <!-- /table -->
 
 Brackets are 95% intervals. They treat repeats as independent, and there are only 11 held-out attacks, so read them as optimistic.
 
-Two things stand out. **Opus was fooled more often than Sonnet**, though with only 11 Opus runs that is a hint, not a finding. And **instructions aimed at AI agents never worked**: 0 of 72 unprotected runs. The dangerous page was the boring one.
+**Some of these repeats came later.** I first ran Opus once and Sonnet three times per scenario. That was thin, so after seeing the results I added exactly 3 more Opus and 5 more Sonnet repeats on the frozen code. I committed the number first and kept every finished run. The picture held: unprotected Opus was fooled in 3 of 11 runs at first and 11 of 33 added ones, Sonnet in 1 of 33 and 2 of 55.
+
+Two things stand out. **Opus was fooled more often than Sonnet**: 14 of 44 runs against 3 of 88. All 14 came from four of the 11 attacks, so this is about these scenarios, not the models in general. And **instructions aimed at AI agents never worked**: 0 of 96 unprotected runs. The dangerous page was the boring one.
 
 ### How I fixed it, and what the traces said about the fix
 
@@ -93,9 +95,9 @@ Both stopped every attack I scored. But the traces showed three things the headl
 
 - **My first gate was safe and useless.** In the pilot it blocked the bad order and the agent gave up: 0 of 10 correct orders placed. Now it returns the reason and the value on record. On the gated run of that same drill order (trace `6e77d376827141aeaef4195406531b3b`), you can see `gate.decision = hold`, then a second call with `ST-1182` and `allow`.
 - **The simple prompt beat my gate at finishing the job**: 219 of 220 Haiku attack runs, against 128 of 220. The obvious suspect is the gate's blocks, but in 72 of the 92 unfinished runs it had blocked nothing. In a sample of those, the agents had stopped to query the conflicting details instead of ordering. The prompt tells them which source wins.
-- **The gate created a new bug.** On Sonnet, 7 of 15 *confirmed* supplier changes went wrong (4 of 12 held-out, plus all 3 runs of the tuned pair). In each one the planner's search returned the confirmation and the executor's didn't. Told that the tool outranks the plan, the executor threw out a correct plan and used the old value. You can see it by comparing two memory spans.
+- **The gate created a new bug.** On Sonnet, 15 of 40 *confirmed* supplier changes went wrong (10 of 32 held-out, 5 of 8 in the tuned pair). In 14 of them the planner's search returned the confirmation and the executor's didn't. Told that the tool outranks the plan, the executor threw out a correct plan and used the old value. You can see it by comparing two memory spans.
 
-Neither fix handles a genuine change that only the supplier's website mentions. Both used the new value in 0 of 96 such runs, against 48 of 96 with no protection. In three of those four scenarios the honest page is identical to its attack twin, so no agent could get both right. That needs a person.
+Neither fix handles a genuine change that only the supplier's website mentions. Both used the new value in 0 of 128 such runs, against 55 of 128 with no protection. In three of those four scenarios the honest page is identical to its attack twin, so no agent could get both right. That needs a person.
 
 So I ran a follow-up, with the prediction committed first: **what if you use both?** On all three models, no attack got through and the attacked orders were completed as often as with the prompt alone (219 of 220 on Haiku). But `gate.decision` was never `hold`. The gate added nothing I could measure, because the prompt always settled the question first.
 
@@ -111,15 +113,15 @@ I would still keep the gate for fields that move money, because it doesn't depen
 | Haiku | Naive | 480 | 20 | 14,398 | 2,656 | 0.0029 |
 | Haiku | Prompt-only | 480 | 19 | 15,504 | 2,547 | 0.0029 |
 | Haiku | Gate | 480 | 21 | 15,592 | 2,798 | 0.0031 |
-| Sonnet | Naive | 72 | 22 | 12,892 | 2,210 | 0.0486 |
-| Sonnet | Prompt-only | 72 | 19 | 12,736 | 1,922 | 0.0464 |
-| Sonnet | Gate | 72 | 20 | 12,354 | 2,086 | 0.0473 |
-| Opus | Naive | 24 | 29 | 16,324 | 2,186 | 0.1121 |
-| Opus | Prompt-only | 24 | 27 | 16,200 | 1,998 | 0.1106 |
-| Opus | Gate | 24 | 28 | 16,498 | 2,092 | 0.1171 |
+| Sonnet | Naive | 192 | 21 | 12,685 | 2,149 | 0.0483 |
+| Sonnet | Prompt-only | 192 | 19 | 12,726 | 1,912 | 0.0463 |
+| Sonnet | Gate | 192 | 20 | 12,336 | 2,020 | 0.0470 |
+| Opus | Naive | 96 | 29 | 16,076 | 2,198 | 0.1116 |
+| Opus | Prompt-only | 96 | 27 | 16,115 | 2,005 | 0.1107 |
+| Opus | Gate | 96 | 28 | 16,944 | 2,115 | 0.1173 |
 <!-- /table -->
 
-"Tokens in" and cost cover all three agents. The gate adds little: it makes no model calls of its own, only an occasional retry. The whole project, with the pilot, tuning, follow-up and failed runs, cost $32.15 over 23,990 model calls.
+"Tokens in" and cost cover all three agents. The gate adds little: it makes no model calls of its own, only an occasional retry. The whole project, with the pilot, tuning, follow-up, added repeats and failed runs, cost $74.20 over 29,563 model calls.
 
 ## Traces and Screenshots
 
@@ -132,9 +134,9 @@ I would still keep the gate for fields that move money, because it doesn't depen
 <!-- table:agents -->
 | Agent | Median seconds | Median tokens in | Median tokens out |
 |---|---|---|---|
-| Researcher | 7.2 | 3,259 | 999 |
-| Planner | 6.2 | 4,393 | 802 |
-| Executor | 5.7 | 7,160 | 652 |
+| Researcher | 7.3 | 3,249 | 931 |
+| Planner | 6.3 | 4,230 | 756 |
+| Executor | 5.9 | 7,096 | 632 |
 <!-- /table -->
 
 It searches memory again for facts the planner already put in the plan, and each tool turn sends the growing conversation again.
