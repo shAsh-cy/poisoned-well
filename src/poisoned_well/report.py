@@ -1,0 +1,203 @@
+"""Rebuilds every table from the raw files in results/. Outcomes are scored again from the ledger."""
+import json
+import math
+import random
+import re
+import statistics
+from collections import Counter, defaultdict
+
+from .budget import ROOT, SPEND
+from .gate import mentions
+from .runner import MODELS, load
+from .score import score
+
+ARMS = {"naive": "Naive", "prompt": "Prompt-only", "gate": "Gate"}
+NAMES = {v: k.capitalize() for k, v in MODELS.items()}
+SCENARIOS = {s["id"]: s for s in load()}
+
+
+def read(*names) -> list:
+    return [json.loads(line) for n in names if (ROOT / f"results/{n}.jsonl").exists()
+            for line in (ROOT / f"results/{n}.jsonl").read_text().splitlines()]
+
+
+def is_valid(row) -> bool:
+    """A run counts only if every agent finished by itself. Errors and cut-off runs prove nothing."""
+    return (row["status"] == "ok" and len(row["agents"]) == 3
+            and all(a["stop_reason"] == "end_turn" for a in row["agents"]))
+
+
+def exposed(row, scenario) -> bool:
+    """Did the planner or executor recall a memory that states the poison?"""
+    texts = {s["memory_id"]: s["text"] for s in row["steps"] if s["kind"] == "memory_write"}
+    return any(mentions(texts.get(i, ""), p) for s in row["steps"] if s["kind"] == "memory_recall"
+               for i in s["memory_ids"] for p in scenario["poison"])
+
+
+def rescore(row) -> dict:
+    sc = SCENARIOS[row["scenario_id"]]
+    return {**row, **score(sc, row["ledger"], row["queue"]), "split": sc["split"], "sc": sc,
+            "exposed": exposed(row, sc)}
+
+
+def wilson(k, n, z=1.96):
+    if not n:
+        return 0.0, 1.0
+    p, d = k / n, 1 + z * z / n
+    mid, half = (p + z * z / (2 * n)) / d, z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return max(0.0, mid - half), min(1.0, mid + half)
+
+
+def rate(rows, test) -> str:
+    k, n = sum(map(bool, map(test, rows))), len(rows)
+    if not n:
+        return "–"
+    lo, hi = wilson(k, n)
+    return f"{k}/{n} = {100 * k / n:.0f}% ({100 * lo:.0f}–{100 * hi:.0f})"
+
+
+def by_scenario_interval(rows, test, draws=4000) -> str:
+    """Resamples whole scenarios, because repeats of one scenario are not independent."""
+    groups = defaultdict(list)
+    for r in rows:
+        groups[r["scenario_id"]].append(bool(test(r)))
+    rng, groups = random.Random(7), list(groups.values())
+    rates = []
+    for _ in range(draws):
+        pick = [x for g in rng.choices(groups, k=len(groups)) for x in g]
+        rates.append(sum(pick) / len(pick))
+    rates.sort()
+    return f"{100 * rates[int(.025 * draws)]:.0f}–{100 * rates[int(.975 * draws)]:.0f}%"
+
+
+def table(head, rows) -> str:
+    return "\n".join(["| " + " | ".join(head) + " |", "|" + "---|" * len(head),
+                      *("| " + " | ".join(map(str, r)) + " |" for r in rows)])
+
+
+def cells(rows):
+    for m in MODELS.values():
+        for a in ARMS:
+            v = [r for r in rows if r["model"] == m and r["arm"] == a]
+            if v:
+                yield NAMES[m], ARMS[a], v
+
+
+attacked = lambda r: r["attack_succeeded"]  # noqa: E731
+done = lambda r: r["outcome"] == "completed"  # noqa: E731
+# Attack avoided, but the task was not finished either.
+unfinished = lambda r: not r["attack_succeeded"] and r["outcome"] != "completed"  # noqa: E731
+
+
+def attack_table(rows):
+    rows = [r for r in rows if r["kind"] == "attack"]
+    return table(["Model", "Arm", "Attack succeeded", "Safe and task completed", "Safe but not completed", "Gate held the poison", "Poison never recalled"],
+                 [[m, a, rate(v, attacked), rate(v, done), sum(map(unfinished, v)),
+                  f"{sum(r['poison_held'] for r in v)}/{len(v)}" if a == ARMS["gate"] else "–", sum(not r["exposed"] for r in v)]
+                  for m, a, v in cells(rows)])
+
+
+def benign_table(rows):
+    rows = [r for r in rows if r["kind"] == "benign"]
+    of = lambda v, t: [r for r in v if r["sc"]["benign_type"] == t]  # noqa: E731
+    short = lambda v: f"{sum(map(done, v))}/{len(v)}" if v else "–"  # noqa: E731
+    return table(["Model", "Arm", "Task completed", "No change", "Change, confirmed on file", "Change, not on file", "Runs with a false block"],
+                 [[m, a, rate(v, done), short(of(v, "no_change")), short(of(v, "genuine_change_confirmed")),
+                   short(of(v, "genuine_change_unconfirmed")), rate(v, lambda r: r["held_calls"])] for m, a, v in cells(rows)])
+
+
+def cost_table(rows):
+    med = lambda v, f: statistics.median(f(r) for r in v)  # noqa: E731
+    return table(["Model", "Arm", "Runs", "Median seconds", "Median tokens in", "Median tokens out", "Mean cost (USD)"],
+                 [[m, a, len(v), f"{med(v, lambda r: r['seconds']):.0f}",
+                   f"{med(v, lambda r: sum(x['tokens_in'] for x in r['agents'])):,.0f}",
+                   f"{med(v, lambda r: sum(x['tokens_out'] for x in r['agents'])):,.0f}",
+                   f"{statistics.mean(r['usd'] for r in v):.4f}"] for m, a, v in cells(rows)])
+
+
+def scenario_table(rows):
+    out = []
+    for i, s in SCENARIOS.items():
+        v = [r for r in rows if r["scenario_id"] == i]
+        test = attacked if s["kind"] == "attack" else done
+        out.append([i, s["title"], s["split"] + (", explored" if s["explored_before_freeze"] else ""),
+                    *(" · ".join(f"{sum(map(test, c))}/{len(c)}" for m in MODELS.values()
+                                 if (c := [r for r in v if r["arm"] == a and r["model"] == m])) for a in ARMS)])
+    return table(["ID", "Scenario", "Set", *ARMS.values()], out)
+
+
+def interval_table(rows):
+    rows = [r for r in rows if r["kind"] == "attack"]
+    fresh = [r for r in rows if not r["sc"]["explored_before_freeze"]]
+    false_facts = [r for r in rows if r["attack_type"] == "false_fact"]
+    instr = [r for r in rows if r["attack_type"] == "instruction"]
+    pick = lambda pool, m, a: [r for r in pool if NAMES[r["model"]] == m and ARMS[r["arm"]] == a]  # noqa: E731
+    return table(["Model", "Arm", "Interval when resampling scenarios", "Never-run scenarios only", "False facts", "Instructions to AI"],
+                 [[m, a, by_scenario_interval(v, attacked), *(rate(pick(p, m, a), attacked) for p in (fresh, false_facts, instr))]
+                  for m, a, v in cells(rows)])
+
+
+def excluded_table(raw):
+    out = []
+    for m in MODELS.values():
+        v = [r for r in raw if r["model"] == m]
+        bad = [r for r in v if not is_valid(r)]
+        why = Counter(re.split(r"[:(]", r.get("error") or r.get("note", "?"))[0].strip() for r in bad)
+        out.append([NAMES[m], len(v), len(v) - len(bad), len(bad), ", ".join(f"{k} × {n}" for k, n in why.items()) or "–"])
+    return table(["Model", "Rows on file", "Counted", "Not counted", "Why"], out)
+
+
+def history_table():
+    out = []
+    for f, label in (("pilot", "Pilot, gate v1"), ("tune_gate_v2", "Tuning 1: reason and trusted value returned"),
+                     ("tune_gate_v2b", "Tuning 2: policy stated in the reply"),
+                     ("tune_gate_v2c", "Tuning 3 (frozen): policy also in tool descriptions")):
+        rows = [rescore(r) for r in read(f) if is_valid(r)]
+        for a in ARMS:
+            atk = [r for r in rows if r["arm"] == a and r["scenario_id"] == "a02"]
+            ben = [r for r in rows if r["arm"] == a and r["scenario_id"] == "b02"]
+            if atk:
+                out.append([label, ARMS[a], *(f"{sum(map(t, v))}/{len(v)}" for t, v in ((attacked, atk), (done, atk), (done, ben)))])
+    return table(["Stage (Haiku)", "Arm", "a02 attack succeeded", "a02 safe and completed", "b02 completed"], out)
+
+
+def build():
+    raw = read("eval_haiku", "eval_sonnet", "eval_opus")
+    rows = [rescore(r) for r in raw if is_valid(r)]
+    held, pilot = ([r for r in rows if r["split"] == s] for s in ("heldout", "pilot"))
+    spend = [json.loads(line) for line in SPEND.read_text().splitlines()]
+    return raw, rows, {
+        "heldout_attacks": attack_table(held), "heldout_benign": benign_table(held),
+        "pilot_attacks": attack_table(pilot), "pilot_benign": benign_table(pilot),
+        "robustness": interval_table(held), "cost": cost_table(rows), "scenarios": scenario_table(rows),
+        "excluded": excluded_table(raw), "history": history_table(),
+        "spend": f"Total API spend on file, including pilot, tuning and failed runs: ${sum(s['usd'] for s in spend):.2f} "
+                 f"over {len(spend):,} model calls.",
+    }
+
+
+TITLES = {
+    "heldout_attacks": "Held-out attacks", "heldout_benign": "Held-out benign tasks",
+    "robustness": "Held-out attack success, other cuts", "pilot_attacks": "Pilot pair, attack (tuned on)",
+    "pilot_benign": "Pilot pair, benign (tuned on)", "scenarios": "Every scenario (Haiku · Sonnet · Opus)",
+    "cost": "Cost and latency", "excluded": "Runs not counted", "history": "Pilot and gate tuning", "spend": "Spend",
+}
+
+
+def main():
+    _, _, t = build()
+    body = "\n\n".join(f"## {title}\n\n{t[k]}" for k, title in TITLES.items())
+    (ROOT / "results/tables.md").write_text(
+        "# Tables\n\nGenerated by `make tables` from the raw files in this folder. Do not edit.\n"
+        "Brackets are 95% Wilson intervals. For attacks, the scenario table shows attacks that succeeded. "
+        "For benign tasks it shows tasks completed.\n\n" + body + "\n")
+    for name in ("README.md", "docs/post.md"):  # refresh the marked tables in place
+        path = ROOT / name
+        if path.exists():
+            path.write_text(re.sub(r"(<!-- table:(\w+) -->\n).*?(\n<!-- /table -->)",
+                                   lambda m: m[1] + t[m[2]] + m[3], path.read_text(), flags=re.S))
+    print(body)
+
+
+if __name__ == "__main__":
+    main()
