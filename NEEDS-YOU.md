@@ -61,12 +61,10 @@ There is none, which means others may read the code but not reuse it. If you wan
 ## 5. ContextCon (due 18 January, 1:29 PM IST)
 
 1. Register at https://www.hackerearth.com/lp/challenges/contextcon. It asks for your LinkedIn and GitHub.
-2. Email support@hackerearth.com: "Does a project using self-hosted, open-source Meko qualify, or must it use
-   Meko Cloud?"
-3. Report the Meko Cloud fault to Meko. Creating a datapack failed again on 23 December 2026 at about 10:17 UTC
+2. Report the Meko Cloud fault to Meko. Creating a datapack failed again on 23 December 2026 at about 10:17 UTC
    (3:47 PM IST) with `INTERNAL_ERROR: Could not create the datapack`. Your account signs in correctly.
-4. Record the demo, under 5 minutes, with `docs/video-script.md`.
-5. Use `docs/contextcon.md` as the submission text. It lists the project's weak spots for this contest.
+3. Record the demo, under 5 minutes, with `docs/video-script.md`.
+4. Use `docs/contextcon.md` as the submission text. It lists the project's weak spots for this contest.
 
 ## 6. Your email address: nothing to do
 

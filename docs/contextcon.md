@@ -64,6 +64,6 @@ These numbers are separate from the Sentry version's in the main README. The rev
 ## Weak spots for this contest
 
 - The evaluation is unfinished, and decisions are not always found again (see Results).
-- It runs on self-hosted Meko. The contest page does not say whether that counts, so ask first (NEEDS-YOU.md, step 5).
+- It runs on self-hosted Meko. The contest page does not say whether that counts.
 - It does not use Meko's self-learning tools, which are only in Meko Cloud, or its Postgres side directly.
 - The reviewer is simulated in the evaluation. A demo with a real person deciding would be more convincing.
