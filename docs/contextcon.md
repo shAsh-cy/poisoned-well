@@ -2,39 +2,46 @@
 
 Due 17 January 2027, 11:59 PM PT (18 January, 1:29 PM IST). Suggested brief: **07, Show Your Work (best
 auditability)**. Source: https://www.hackerearth.com/lp/challenges/contextcon, read 23 December 2026.
+The project is in [`contextcon/`](../contextcon/README.md).
 
 ## Short description
 
-Poisoned Well shows how one false detail on a web page travels through shared agent memory into a real
-decision, and makes that path readable. Three purchasing agents share a Meko datapack. Every memory carries
-its source, writer, trust level and parent memories, so any order can be explained in plain words: which
-value was used, where it came from, what our records say, and why it was allowed or stopped.
+Three AI agents buy supplies for a small company and share one memory in Meko. Sometimes a supplier's web page is wrong,
+and one agent's honest note becomes another agent's wrong order. Show Your Work makes promotion the trust boundary.
+Agents' notes are shared but unreviewed. When a note disagrees with a company record, the order pauses and a person
+decides. The decision is promoted into shared knowledge, the paused order is replayed from its stored conversation, and
+the next order does not have to ask. Every order ends in an audit report that a non-technical reader can follow, built
+only from what Meko stored.
 
 ## How it answers the brief
 
 | The brief asks for | Where it is |
 |---|---|
-| A multi-agent system making real decisions | Researcher, planner and executor for purchasing (`src/poisoned_well/agents.py`). The tools are fakes that write to a ledger |
-| Traces for 10 or more decisions | Every run has two linked Sentry traces, with IDs in `results/` |
-| Traces that survive agent handoffs | Each memory stores the trace and span that wrote it. Later searches link back to it |
-| A non-technical "explain this decision" walkthrough | The viewer (`viewer/index.html`): scroll from the web page to the order, ending with "What happened, step by step" |
-| An audit report generated from trace data | `docs/decision-report.md`, rebuilt by `make explain` from the saved run records behind the traces |
-| Replay of a failed workflow (encouraged) | Not done. The viewer replays saved runs but cannot resume one |
+| A multi-agent system making real decisions | Researcher, planner and executor, in `contextcon/showwork/desk.py`. The tools are fakes that write to a ledger |
+| Traces for 10 or more decisions | Every turn is stored in Meko with its actions, reasons and call log. The report is saved with every run in `contextcon/results/` |
+| Traces that survive agent handoffs | The report joins the researcher's notes, the planner's plan, the review and each attempt at the order |
+| A non-technical "explain this decision" walkthrough | [`contextcon/sample-report.md`](../contextcon/sample-report.md), and the animated viewer of the Sentry version |
+| An audit report generated from trace data | `audit_report.py` builds it from Meko and stores it as an artifact |
+| Replaying a failed workflow (encouraged) | A paused order resumes from its stored conversation. `test_live_replay_from_a_fresh_desk` checks it on live Meko |
 
 ## How Meko is used
 
-- **Datapacks:** one per run, so runs cannot affect each other.
-- **Conversations:** one per agent. The purchase happens in different conversations from the research.
-- **Memory:** `memory_add` with metadata for source type, URL, trust, parent IDs and origin trace.
-- **Shared recall:** `memory_search` returns what other agents wrote. A live test confirmed this.
-- **Lookup by ID:** the gate reads trusted records with `memory_get_by_id`.
+Knowledge base for company records, learnings for agents' notes, promotion for reviewed decisions, `context_search` across
+all of them, conversations and decision traces for evidence and replay, and artifacts for the audit report. The table in
+[`contextcon/README.md`](../contextcon/README.md) links each one to its code.
+
+## Results
+
+<!-- contextcon -->
+**The evaluation is unfinished.** Runs finished so far: Haiku 0 of 480, Sonnet 2 of 144, Opus 0 of 48. 2 of them belong to unfinished repeats and are left out of the tables.
+
+There are no results to report yet.
+<!-- /contextcon -->
+
+These numbers are separate from the Sentry version's in the main README. The reviewer is simulated and always right.
 
 ## Weak spots for this contest
 
-"Use of Meko" is worth 30%, and the page says it covers conversations, memory, learning, knowledge, artifacts
-and decision tracing. This project uses the first two. It does not use the knowledge base, learnings,
-artifacts or Meko's own traces. The most natural addition is to keep internal supplier records in the
-knowledge base. That would change the system the results describe, so it would need new live runs or a clear
-label saying that the published numbers came from the earlier version.
-
-The results come from self-hosted Meko. The contest page does not say whether that counts.
+- It runs on self-hosted Meko. The contest page does not say whether that counts, so ask first (NEEDS-YOU.md, step 5).
+- It does not use Meko's self-learning tools, which are only in Meko Cloud, or its Postgres side directly.
+- The reviewer is simulated in the evaluation. A demo with a real person deciding would be more convincing.

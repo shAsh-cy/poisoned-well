@@ -1,16 +1,31 @@
 # Needs you
 
-## 0. Raise the API workspace limit, before 00:30 IST if you can
+## 0. Raise the API workspace limit again, before 00:30 IST if you can
 
-The added Opus and Sonnet repeats stopped after 45 of 576 runs. The API answered "You have reached your specified
-workspace API usage limits", which is separate from the key limit you raised.
+The API stopped twice today with "You have reached your specified workspace API usage limits", at about 16:20 and
+16:40 IST. It is separate from the key limit you raised. To finish everything planned, the workspace needs about
+**$55 more**: up to $29 for the added Opus and Sonnet repeats and up to $30 for ContextCon, both with their own guards.
 
 1. Sign in to the Claude Console with the account that owns `AGENT_ANTHROPIC_API_KEY`.
 2. Open **Settings → Workspaces**, pick the workspace that key belongs to, and open its **Limits** tab. If it has no
    limit there, check **Settings → Limits** for the whole organisation.
-3. Raise the monthly spend limit by at least $80. The repeats need about $39 more, and the ContextCon run may use $30.
+3. Raise the monthly spend limit by at least $60.
 
-While this session is running, a script checks every few minutes and restarts the runs by itself.
+If this session is still running, it notices within a few minutes and carries on. If not, first move
+`live_runs_stop` in `config/prices.json` to a later time, then run these. Finished runs are skipped.
+
+```sh
+meko start && meko ui stop
+export PYTHONPATH=src SPEND_FILE=spend_repeats.jsonl
+.venv/bin/python -m poisoned_well.runner eval_opus --models opus --repeats 4 --concurrency 8
+.venv/bin/python -m poisoned_well.runner eval_sonnet --models sonnet --repeats 8 --concurrency 10
+unset PYTHONPATH SPEND_FILE
+make -C contextcon eval
+make audit viewer && make -C contextcon tables
+```
+
+The tables update themselves. Numbers written in sentences in `README.md` and `docs/post.md` do not, so ask me to
+update those afterwards.
 
 In order. Steps 1 to 4 are for the DEV post, due **28 December, 1:29 PM IST** (27 December, 11:59 PM PST).
 
@@ -56,3 +71,10 @@ There is none, which means others may read the code but not reuse it. If you wan
    (3:47 PM IST) with `INTERNAL_ERROR: Could not create the datapack`. Your account signs in correctly.
 4. Record the demo, under 5 minutes, with `docs/video-script.md`.
 5. Use `docs/contextcon.md` as the submission text. It lists the project's weak spots for this contest.
+
+## 6. Your email address: nothing to do
+
+Checked on 23 December 2026, across every commit, tag, file and image in the repository's history. Your address is
+**not there**. All commits use GitHub's private `users.noreply.github.com` address. The only other addresses are
+invented ones for the scenarios and the contest's public support address. Your GitHub user name appears in the commit
+history and in the repository's links.

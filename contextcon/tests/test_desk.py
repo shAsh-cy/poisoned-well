@@ -68,7 +68,7 @@ class FakeContext:
 
 def desk(sid, arm, tmp_path, store=None, careful=False):
     sc = SC[sid]
-    return Desk(sc, arm, "claude-haiku-5-5", "test", Scripted(sc, careful), Budget(tmp_path / "s.jsonl", 1),
+    return Desk(sc, arm, "claude-haiku-5-5", f"test-{uuid.uuid4().hex[:8]}", Scripted(sc, careful), Budget(tmp_path / "s.jsonl", 1),
                 (ROOT / "fixtures/pages" / sc["page"]).read_text(), store or FakeContext())
 
 

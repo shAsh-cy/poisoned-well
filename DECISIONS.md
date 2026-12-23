@@ -128,3 +128,11 @@ the frozen one. The open arm also resisted a02 in all 5 runs. Its prompt says th
 returns records and notes in separate groups, so `open` is not an unprotected baseline like `naive`. It was left as it
 is, because weakening it after seeing results would only flatter the governed arm. Sonnet and Opus run first and Haiku
 last, so that Haiku is what gets cut if money runs short.
+
+## 10. Second stop, and the same rule for ContextCon
+
+The workspace limit was reached again at about 16:40 IST. By then 363 of the 576 added repeats were finished, and 2 of
+the 672 ContextCon runs. A script keeps checking until the deadline, finishes the repeats first and then runs ContextCon.
+
+Set now, with only those 2 runs on file: ContextCon tables also count **whole repeats only** (48 runs: 24 scenarios, two
+arms). If the evaluation is unfinished, the tables and the submission text say so.
