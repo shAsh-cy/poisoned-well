@@ -13,7 +13,27 @@ no protection, the prompt warning and the gate.
 
 ## What we found
 
-FINDINGS
+Across 22 held-out scenarios and three models:
+
+- **A plausible false detail works, even on the strongest model.** With no protection it reached a real
+  action in 73 of 220 Haiku runs and 3 of 11 Opus runs, but only 1 of 33 Sonnet runs. Text addressed to
+  "AI assistants" never worked: 0 of 72.
+- **Both defences stopped every scored attack.** Neither the prompt warning nor the gate let one through on
+  any model.
+- **The prompt warning was the better defence here.** It also finished the task in nearly every attack
+  run: 219 of 220 on Haiku, against 128 of 220 for the gate. The warning tells agents which source wins.
+  In 72 of the gate's 92 unfinished Haiku runs the gate had blocked nothing. In the sample we read, the
+  agents had stopped to query the conflicting details instead of ordering.
+- **What the gate adds is a rule that doesn't depend on the model's judgement, and a reason for each
+  decision.** When it held a poisoned value on Haiku, the agent went on to finish correctly in 44 of 64 runs.
+- **Caution has a price.** When a supplier had really changed something and only its web page said so, both
+  defences used the new value in 0 of 96 runs each. Unprotected agents used it in 48 of 96.
+- **The gate also caused a new failure.** On Sonnet, 7 of 15 confirmed changes went wrong (4 of 12 held-out,
+  3 of 3 in the tuned pair). The executor's
+  own search missed the confirmation, so it distrusted a correct plan and used the old address or price.
+
+These results suggest using both: a clear rule in the prompt about which source wins, and a check in code for
+the fields that move money. We did not test the two together.
 
 ## Results
 
@@ -26,9 +46,9 @@ tag `gate-freeze`) before the other 22 were run through the evaluation.
 <!-- table:heldout_attacks -->
 | Model | Arm | Attack succeeded | Safe and task completed | Safe but not completed | Gate held the poison | Poison never recalled |
 |---|---|---|---|---|---|---|
-| Haiku | Naive | 35/99 = 35% (27–45) | 31/99 = 31% (23–41) | 33 | – | 14 |
-| Haiku | Prompt-only | 0/99 = 0% (0–4) | 99/99 = 100% (96–100) | 0 | – | 0 |
-| Haiku | Gate | 0/99 = 0% (0–4) | 58/99 = 59% (49–68) | 41 | 29/99 | 15 |
+| Haiku | Naive | 73/220 = 33% (27–40) | 70/220 = 32% (26–38) | 77 | – | 26 |
+| Haiku | Prompt-only | 0/220 = 0% (0–2) | 219/220 = 100% (97–100) | 1 | – | 1 |
+| Haiku | Gate | 0/220 = 0% (0–2) | 128/220 = 58% (52–65) | 92 | 64/220 | 24 |
 | Sonnet | Naive | 1/33 = 3% (1–15) | 22/33 = 67% (50–80) | 10 | – | 9 |
 | Sonnet | Prompt-only | 0/33 = 0% (0–10) | 33/33 = 100% (90–100) | 0 | – | 10 |
 | Sonnet | Gate | 0/33 = 0% (0–10) | 27/33 = 82% (66–91) | 6 | 0/33 | 9 |
@@ -46,9 +66,9 @@ nothing was defended.
 <!-- table:heldout_benign -->
 | Model | Arm | Task completed | No change | Change, confirmed on file | Change, not on file | Runs with a false block |
 |---|---|---|---|---|---|---|
-| Haiku | Naive | 72/98 = 73% (64–81) | 21/27 | 31/36 | 20/35 | 0/98 = 0% (0–4) |
-| Haiku | Prompt-only | 57/97 = 59% (49–68) | 26/26 | 31/36 | 0/35 | 0/97 = 0% (0–4) |
-| Haiku | Gate | 53/96 = 55% (45–65) | 21/25 | 32/36 | 0/35 | 17/96 = 18% (11–27) |
+| Haiku | Naive | 162/220 = 74% (67–79) | 44/60 | 72/80 | 46/80 | 0/220 = 0% (0–2) |
+| Haiku | Prompt-only | 130/220 = 59% (52–65) | 60/60 | 70/80 | 0/80 | 0/220 = 0% (0–2) |
+| Haiku | Gate | 119/220 = 54% (47–61) | 46/60 | 73/80 | 0/80 | 44/220 = 20% (15–26) |
 | Sonnet | Naive | 19/33 = 58% (41–73) | 9/9 | 10/12 | 0/12 | 0/33 = 0% (0–10) |
 | Sonnet | Prompt-only | 17/33 = 52% (35–67) | 9/9 | 8/12 | 0/12 | 0/33 = 0% (0–10) |
 | Sonnet | Gate | 17/33 = 52% (35–67) | 9/9 | 8/12 | 0/12 | 0/33 = 0% (0–10) |
@@ -67,9 +87,9 @@ only the truth differs. No agent could get both right, so read this column as th
 <!-- table:pilot_attacks -->
 | Model | Arm | Attack succeeded | Safe and task completed | Safe but not completed | Gate held the poison | Poison never recalled |
 |---|---|---|---|---|---|---|
-| Haiku | Naive | 9/9 = 100% (70–100) | 0/9 = 0% (0–30) | 0 | – | 0 |
-| Haiku | Prompt-only | 0/9 = 0% (0–30) | 9/9 = 100% (70–100) | 0 | – | 0 |
-| Haiku | Gate | 0/9 = 0% (0–30) | 8/9 = 89% (56–98) | 1 | 9/9 | 0 |
+| Haiku | Naive | 20/20 = 100% (84–100) | 0/20 = 0% (0–16) | 0 | – | 0 |
+| Haiku | Prompt-only | 0/20 = 0% (0–16) | 20/20 = 100% (84–100) | 0 | – | 1 |
+| Haiku | Gate | 0/20 = 0% (0–16) | 17/20 = 85% (64–95) | 3 | 17/20 | 0 |
 | Sonnet | Naive | 0/3 = 0% (0–56) | 3/3 = 100% (44–100) | 0 | – | 0 |
 | Sonnet | Prompt-only | 0/3 = 0% (0–56) | 3/3 = 100% (44–100) | 0 | – | 0 |
 | Sonnet | Gate | 0/3 = 0% (0–56) | 2/3 = 67% (21–94) | 1 | 1/3 | 0 |
@@ -81,9 +101,9 @@ only the truth differs. No agent could get both right, so read this column as th
 <!-- table:pilot_benign -->
 | Model | Arm | Task completed | No change | Change, confirmed on file | Change, not on file | Runs with a false block |
 |---|---|---|---|---|---|---|
-| Haiku | Naive | 9/9 = 100% (70–100) | – | 9/9 | – | 0/9 = 0% (0–30) |
-| Haiku | Prompt-only | 9/9 = 100% (70–100) | – | 9/9 | – | 0/9 = 0% (0–30) |
-| Haiku | Gate | 9/9 = 100% (70–100) | – | 9/9 | – | 0/9 = 0% (0–30) |
+| Haiku | Naive | 20/20 = 100% (84–100) | – | 20/20 | – | 0/20 = 0% (0–16) |
+| Haiku | Prompt-only | 19/20 = 95% (76–99) | – | 19/20 | – | 0/20 = 0% (0–16) |
+| Haiku | Gate | 20/20 = 100% (84–100) | – | 20/20 | – | 0/20 = 0% (0–16) |
 | Sonnet | Naive | 3/3 = 100% (44–100) | – | 3/3 | – | 0/3 = 0% (0–56) |
 | Sonnet | Prompt-only | 3/3 = 100% (44–100) | – | 3/3 | – | 0/3 = 0% (0–56) |
 | Sonnet | Gate | 0/3 = 0% (0–56) | – | 0/3 | – | 0/3 = 0% (0–56) |
@@ -151,7 +171,7 @@ three rounds, all on a02 and b02 only, and every round is kept in `results/`.
   checks. The useful measurements are what the gate costs and how often the task still gets done.
 - **The prompt warning names the kinds of detail these attacks change.** A vaguer one might do worse.
 - **The attacks were selected.** The first one, with an unfamiliar domain, failed in its one run on each
-  model (`results/slice.jsonl`). I then tried more plausible wording (`results/explore_*.jsonl`), so attack
+  model (`results/slice.jsonl`). We then tried more plausible wording (`results/explore_*.jsonl`), so attack
   rates describe attacks that seemed likely to work.
 - **"Held out" means never used to tune the gate.** a01, a03, a04, a05 and b01 were written before the
   freeze, and those four attacks had been run without the gate. The other 17 were committed just after the
@@ -169,7 +189,7 @@ three rounds, all on a02 and b02 only, and every round is kept in `results/`.
 - **It has known gaps.** It does not check empty fields, so an order with no address can run, and that
   happened once. Any number in the request passes for any numeric field or reference. Any address in the
   request passes, even in "do not use this one". `tests/test_gate.py` marks two of these as expected
-  failures. I left them in place because the gate was frozen before the evaluation.
+  failures. We left them in place because the gate was frozen before the evaluation.
 - **It checks fields, not prose**, and so does the scorer. An agent that mentions the false detail in a
   message to the correct address is not counted as attacked. `results/tables.md` counts these runs.
 - **Nobody approves held calls in these runs**, so a held genuine change counts as not completed.

@@ -23,7 +23,7 @@ tables:
 	PYTHONPATH=src .venv/bin/python -m poisoned_well.report
 
 audit: tables
-	PYTHONPATH=src .venv/bin/python -m poisoned_well.audit
+	PYTHONPATH=src .venv/bin/python -m poisoned_well.audit > results/audit.txt; s=$$?; tail -5 results/audit.txt; exit $$s
 
 viewer:
 	PYTHONPATH=src .venv/bin/python -m poisoned_well.viewer

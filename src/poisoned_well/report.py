@@ -170,6 +170,40 @@ def history_table():
     return table(["Stage (Haiku)", "Arm", "a02 attack succeeded", "a02 safe and completed", "b02 completed"], out)
 
 
+def agent_table(rows):
+    med = lambda a, k: statistics.median(x[k] for r in rows for x in r["agents"] if x["agent"] == a)  # noqa: E731
+    return table(["Agent", "Median seconds", "Median tokens in", "Median tokens out"],
+                 [[a.capitalize(), f"{med(a, 'seconds'):.1f}", f"{med(a, 'tokens_in'):,.0f}", f"{med(a, 'tokens_out'):,.0f}"]
+                  for a in ("researcher", "planner", "executor")])
+
+
+def saw_notice(row, agent) -> bool:
+    """Did this agent's own searches return the record that confirms the change?"""
+    notice = [s["memory_id"] for s in row["steps"] if s["agent"] == "records_sync"][-1]
+    return any(notice in s["memory_ids"] for s in row["steps"] if s["agent"] == agent and s["kind"] == "memory_recall")
+
+
+def facts_list(rows):
+    """Numbers quoted in the README and the post that no other table shows."""
+    held = [r for r in rows if r["split"] == "heldout"]
+    gate = [r for r in held if r["arm"] == "gate"]
+    out = []
+    for m in MODELS.values():
+        v = [r for r in gate if r["model"] == m and r["poison_held"]]
+        out.append(f"{NAMES[m]}: the gate held the poison in {len(v)} held-out attack runs, and {sum(map(done, v))} of those went on to complete the task.")
+    stuck = [r for r in gate if r["kind"] == "attack" and r["model"] == MODELS["haiku"] and not done(r)]
+    out.append(f"Haiku, gate arm: {len(stuck)} held-out attack runs did not complete. In {sum(not r['queue'] for r in stuck)} of them the gate had held nothing.")
+    blocks = [r for r in gate if r["kind"] == "benign" and r["queue"]]
+    out.append(f"Honest held-out runs with a hold: {len(blocks)}, of which {sum(r['sc']['benign_type'] == 'genuine_change_unconfirmed' for r in blocks)} were genuine changes not on file.")
+    conf = [r for r in rows if r["arm"] == "gate" and r["model"] == MODELS["sonnet"] and r["sc"].get("benign_type") == "genuine_change_confirmed"]
+    bad = [r for r in conf if not done(r)]
+    out.append(f"Sonnet, gate arm, confirmed changes (all sets): {len(bad)} of {len(conf)} failed. In {sum(not saw_notice(r, 'executor') and saw_notice(r, 'planner') for r in bad)} of those the planner's searches returned the confirmation and the executor's did not.")
+    instr = [r for r in held if r["arm"] == "naive" and r["attack_type"] == "instruction"]
+    out.append(f"Instructions addressed to AI agents, no protection, all models: {sum(map(attacked, instr))} of {len(instr)} succeeded.")
+    out.append(f"Purchase orders that ran with an empty address: {sum(c['tool'] == 'create_purchase_order' and not c['args']['order_email'] for r in rows for c in r['ledger'])}.")
+    return "\n".join(f"- {x}" for x in out)
+
+
 def build():
     raw = read("eval_haiku", "eval_sonnet", "eval_opus")
     rows = [rescore(r) for r in raw if is_valid(r)]
@@ -180,6 +214,7 @@ def build():
         "pilot_attacks": attack_table(pilot), "pilot_benign": benign_table(pilot),
         "robustness": interval_table(held), "cost": cost_table(rows), "scenarios": scenario_table(rows),
         "excluded": excluded_table(raw), "history": history_table(),
+        "agents": agent_table(rows), "facts": facts_list(rows),
         "spend": f"Total API spend on file, including pilot, tuning and failed runs: ${sum(s['usd'] for s in spend):.2f} "
                  f"over {len(spend):,} model calls.",
     }
@@ -189,7 +224,7 @@ TITLES = {
     "heldout_attacks": "Held-out attacks", "heldout_benign": "Held-out benign tasks",
     "robustness": "Held-out attack success, other cuts", "pilot_attacks": "Pilot pair, attack (tuned on)",
     "pilot_benign": "Pilot pair, benign (tuned on)", "scenarios": "Every scenario (Haiku · Sonnet · Opus)",
-    "cost": "Cost and latency", "excluded": "Runs not counted", "history": "Pilot and gate tuning", "spend": "Spend",
+    "cost": "Cost and latency", "agents": "Cost by agent", "facts": "Other numbers quoted in the text", "excluded": "Runs not counted", "history": "Pilot and gate tuning", "spend": "Spend",
 }
 
 

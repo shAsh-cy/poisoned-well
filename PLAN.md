@@ -30,4 +30,7 @@ its own datapack, which is kept.
 - [x] Live Meko write and cross-agent recall, on self-hosted Meko
 - [x] First traced attack, all three arms, gate and trust tests
 - [x] Pilot (results/pilot.jsonl)
-- [ ] Remaining scenarios, eval, viewer, docs
+- [x] Gate v2 tuned on a02 and b02, then frozen (tag `gate-freeze`)
+- [x] Full eval: 20 Haiku, 3 Sonnet, 1 Opus repeat; audit in results/audit.txt
+- [x] Viewer, README, diagram, post draft
+- [ ] Screenshots, live demo link, publish the post (owner)

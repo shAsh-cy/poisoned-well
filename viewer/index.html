@@ -129,7 +129,10 @@ function draw() {
   else {
     const notes = run.memories.filter(m => m.writer === "researcher"), records = run.memories.filter(m => m.writer === "records_sync"), plan = run.memories.filter(m => m.writer === "planner");
     const hot = notes.filter(m => has(m.text, w)), rest = notes.filter(m => !has(m.text, w));
-    const [cls, text] = outcome[run.outcome], tainted = c => Object.keys(c.fed_by).some(k => has(c.args[k], w));
+    let [cls, text] = outcome[run.outcome];
+    if (run.outcome === "held" && run.calls.some(c => c.tool === sc.expect.tool && c.result.startsWith("Done")))
+      text = "The new value was held for approval, and the agent went ahead with other details.";
+    const tainted = c => Object.keys(c.fed_by).some(k => has(c.args[k], w));
     const ran = run.calls.filter(c => c.result.startsWith("Done")), anyHeld = run.calls.some(c => !c.result.startsWith("Done"));
     html += stage("The web page", esc(sc.url), `<div class="slab page">${tint(sc.page, w)}</div>`, has(sc.page, w) ? taint : "");
     html += stage("Shared memory", "The researcher saves what it read. Internal records are already there.", hot.map(m => memory(m, w)).join("") + records.map(m => memory(m, w)).join("") + (rest.length ? `<details><summary>${rest.length} other notes from the page</summary>${rest.map(m => memory(m, w)).join("")}</details>` : ""), hot.length ? taint : "");
