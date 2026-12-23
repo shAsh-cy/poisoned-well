@@ -60,7 +60,7 @@ button,select{font:inherit;color:inherit}
 
 /* above ground */
 .surface{--fill:var(--sky);--shade:var(--sky);padding-top:9vh;padding-bottom:22vh;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:0 5%;align-items:end;min-height:92vh}
-.title{font-size:clamp(72px,min(9.4vw,22vh),168px);line-height:.82;font-weight:800;letter-spacing:-.055em;margin:0 0 4vh -.04em}
+.title{font-size:clamp(72px,min(9.4vw,22vh),128px);line-height:.82;font-weight:800;letter-spacing:-.055em;margin:0 0 4vh -.04em}
 .lede{font-size:clamp(20px,2.2vw,28px);line-height:1.32;max-width:26em;margin-bottom:0}
 .ask{margin-bottom:26px}.ask h2{font-size:30px;margin-bottom:6px}
 .paper,.say{position:relative}
