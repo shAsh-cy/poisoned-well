@@ -122,3 +122,9 @@ It lives in `contextcon/`, stores its results there and changes nothing in the S
 - **Prediction:** no false detail gets through in `governed`, honest unconfirmed changes are completed after one review,
   and second orders need close to no reviews. The likely cost is reviews that were not needed.
 - These numbers are never merged with the Sentry version's, because the agents, prompts and memory layout differ.
+
+**Tuning took one round** (`contextcon/results/tune_1.jsonl`, 20 Haiku runs) and changed nothing, so the first version is
+the frozen one. The open arm also resisted a02 in all 5 runs. Its prompt says that team notes are unreviewed, and Meko
+returns records and notes in separate groups, so `open` is not an unprotected baseline like `naive`. It was left as it
+is, because weakening it after seeing results would only flatter the governed arm. Sonnet and Opus run first and Haiku
+last, so that Haiku is what gets cut if money runs short.
