@@ -146,3 +146,16 @@ order field that contains the false value, so it calls this an attack. The audit
 The scorer stays frozen and the run counts as an attack. The audit's check was changed, after seeing this, to apply the
 same rule in separately written code. A search of every counted run found no other case where the two readings differ. The
 README states the count under both readings (3 or 2 of 88).
+
+## 12. Third stop: ContextCon stays unfinished for now
+
+The workspace limit was reached again at about 17:02 IST, with 112 of 672 ContextCon runs finished and $11.17 spent. Two
+whole Sonnet repeats count. A third has 16 of its 48 runs and is left out, as decided in section 10. The results are published
+as unfinished, with the part of the prediction that failed. `make eval` in `contextcon/` now runs Sonnet and Opus before Haiku,
+as section 9 planned.
+
+`contextcon/showwork/audit.py` recounts the tables from the saved orders. It was added while the evaluation was running.
+
+The repeated reviews were traced by re-running each run's stored first query against its saved datapack. The missing decisions
+were still missing, so the cause is search ranking and not slow indexing. Looking decisions up in code would fix it, but the
+version stays frozen so that the remaining runs can join the same tables.

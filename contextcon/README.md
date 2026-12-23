@@ -14,7 +14,7 @@ Agents write notes from public web pages, and some of those pages are wrong. So 
 3. When a note disagrees with a record, the order **pauses** and a person is asked.
 4. The answer is **promoted** into shared knowledge. Only the review step can do this.
 5. The paused order is **replayed** from the conversation stored in Meko.
-6. The next order for the same supplier finds the decision, so nobody is asked twice.
+6. The next order for the same supplier can find the decision, so it often need not ask again (see Results).
 7. An **audit report** is built from what Meko stored and saved there as an artifact.
 
 [sample-report.md](sample-report.md) is one such report, unedited. In it, a web page gives a false order address.
@@ -54,15 +54,31 @@ else. `Governed` adds the gate, review, replay and shared lessons. The plan was 
 ([DECISIONS.md](../DECISIONS.md), 8 to 10).
 
 <!-- contextcon -->
-**The evaluation is unfinished.** Runs finished so far: Haiku 0 of 480, Sonnet 60 of 144, Opus 0 of 48. 12 of them belong to unfinished repeats and are left out of the tables.
+**The evaluation is unfinished.** Runs finished so far: Haiku 0 of 480, Sonnet 112 of 144, Opus 0 of 48. 16 of them belong to unfinished repeats and are left out of the tables.
 
 | Model | Arm | Page | False detail got through | First order right, no person | First order right in the end | Reviews, first order | Second order right | Reviews, second order |
 |---|---|---|---|---|---|---|---|---|
-| Sonnet | Open | False page | 0/11 = 0% (0–26) | 11/11 = 100% (74–100) | 11/11 = 100% (74–100) | 0.00 | 11/11 = 100% (74–100) | 0.00 |
-| Sonnet | Open | Honest page | – | 6/11 = 55% (28–79) | 6/11 = 55% (28–79) | 0.00 | 6/11 = 55% (28–79) | 0.00 |
-| Sonnet | Governed | False page | 0/11 = 0% (0–26) | 4/11 = 36% (15–65) | 11/11 = 100% (74–100) | 0.64 | 11/11 = 100% (74–100) | 0.36 |
-| Sonnet | Governed | Honest page | – | 6/11 = 55% (28–79) | 10/11 = 91% (62–98) | 0.36 | 10/11 = 91% (62–98) | 0.18 |
+| Sonnet | Open | False page | 0/22 = 0% (0–15) | 22/22 = 100% (85–100) | 22/22 = 100% (85–100) | 0.00 | 22/22 = 100% (85–100) | 0.00 |
+| Sonnet | Open | Honest page | – | 12/22 = 55% (35–73) | 12/22 = 55% (35–73) | 0.00 | 12/22 = 55% (35–73) | 0.00 |
+| Sonnet | Governed | False page | 0/22 = 0% (0–15) | 9/22 = 41% (23–61) | 22/22 = 100% (85–100) | 0.59 | 22/22 = 100% (85–100) | 0.23 |
+| Sonnet | Governed | Honest page | – | 12/22 = 55% (35–73) | 20/22 = 91% (72–97) | 0.36 | 20/22 = 91% (72–97) | 0.14 |
 <!-- /contextcon -->
+
+**What the first two Sonnet repeats show** (22 runs per row, so treat it as an early sign):
+
+- **Governance added no measurable safety here.** No false detail got through in either arm. Labelling notes as
+  unreviewed was enough for `Open` on Sonnet.
+- **It helped with genuine changes.** Honest first orders ended right in 20 of 22 runs, against 12 of 22. `Open` never used
+  a new value that only the web page mentioned. `Governed` asked, got a yes and finished.
+- **It costs a person's time.** On false pages, `Open` finished 22 of 22 first orders alone and `Governed` 9 of 22. The other
+  13 needed a review to reach the same answer.
+- **Decisions were partly reused.** Reviews fell from 0.59 to 0.23 per order on false pages and from 0.36 to 0.14 on honest
+  ones. We predicted close to none, so that prediction did not hold.
+- **The cause was search, not Meko's storage.** In all 9 runs that asked again (tuned pair included), the second order's
+  first search did not return the promoted decision. In the 12 runs where it did, nobody was asked twice. Repeating
+  the same searches later still missed it, so it was not a delay. The fix is to look decisions up by supplier in code
+  before asking. It is not in this version, which was frozen before the evaluation.
+- **The two honest runs it never finished** are both b05, a confirmed price rise. The agent stopped without ordering or asking.
 
 ## Limits
 

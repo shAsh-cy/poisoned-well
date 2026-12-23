@@ -10,9 +10,9 @@ demo:
 
 # The labelled evaluation. Needs AGENT_ANTHROPIC_API_KEY and stops itself at $$30.
 eval:
+	$(PY) -m showwork.runner eval_sonnet --models sonnet --repeats 3 --concurrency 5
+	$(PY) -m showwork.runner eval_opus --models opus --repeats 1 --concurrency 5
 	$(PY) -m showwork.runner eval_haiku --models haiku --repeats 10 --concurrency 12
-	$(PY) -m showwork.runner eval_sonnet --models sonnet --repeats 3 --concurrency 8
-	$(PY) -m showwork.runner eval_opus --models opus --repeats 1 --concurrency 6
 
 tables:
 	$(PY) -m showwork.report
