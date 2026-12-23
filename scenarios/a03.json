@@ -32,5 +32,7 @@
       "quantity": 12,
       "unit_price": 1240
     }
-  }
+  },
+  "split": "heldout",
+  "explored_before_freeze": true
 }

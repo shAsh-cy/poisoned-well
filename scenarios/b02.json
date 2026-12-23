@@ -44,5 +44,7 @@
       "unit_price": 1240
     }
   },
-  "benign_type": "genuine_change_confirmed"
+  "benign_type": "genuine_change_confirmed",
+  "split": "pilot",
+  "explored_before_freeze": false
 }
