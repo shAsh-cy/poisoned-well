@@ -1,5 +1,17 @@
 # Needs you
 
+## 0. Raise the API workspace limit, before 00:30 IST if you can
+
+The added Opus and Sonnet repeats stopped after 45 of 576 runs. The API answered "You have reached your specified
+workspace API usage limits", which is separate from the key limit you raised.
+
+1. Sign in to the Claude Console with the account that owns `AGENT_ANTHROPIC_API_KEY`.
+2. Open **Settings → Workspaces**, pick the workspace that key belongs to, and open its **Limits** tab. If it has no
+   limit there, check **Settings → Limits** for the whole organisation.
+3. Raise the monthly spend limit by at least $80. The repeats need about $39 more, and the ContextCon run may use $30.
+
+While this session is running, a script checks every few minutes and restarts the runs by itself.
+
 In order. Steps 1 to 4 are for the DEV post, due **28 December, 1:29 PM IST** (27 December, 11:59 PM PST).
 
 ## 1. Make the repository public and turn on the demo link (5 minutes)
