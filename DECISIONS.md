@@ -81,3 +81,44 @@ The rule for unfinished batches, set now: **a repeat enters the main tables only
 scenarios, three arms) have been counted.** Runs from unfinished repeats appear in a separate table, marked as
 incomplete. A script checks for access every few minutes and resumes the runs if it returns before 00:30 IST.
 The `ANTHROPIC_API_KEY` in this environment is not used, because the brief forbids it for agent runs.
+
+**Resumed.** Access came back, and the script continued the added runs from where they stopped.
+
+## 7. Redesign the viewer around dye tracing
+
+Hydrologists put dye in the ground and watch where it comes out, which is what this project does with a value. The
+page is a cross-section: web page, ground, shared memory, plan, order. The dye's route is measured from where the
+value appears in the saved run, and a check over all 288 scenes confirms that it reaches a sent order only when the
+run's saved calls contain that value. The font (Bricolage Grotesque, OFL) is included, so the page loads nothing
+from elsewhere.
+
+## 8. ContextCon version: promotion is the trust boundary
+
+It lives in `contextcon/`, stores its results there and changes nothing in the Sentry system. What self-hosted Meko
+1.20261215.0 supports was tested live before building:
+
+| Feature | On self-hosted Meko | Use here |
+|---|---|---|
+| Knowledge base | Works | Company records, one file per supplier |
+| Learnings and promotion | Works | Agents' notes are unreviewed learnings. A reviewer's decision is promoted to shared knowledge |
+| Decision traces | Works, as stored turns with reasoning, plan and Meko's own call log | Evidence for the report, and the history a replay starts from |
+| Artifacts | Works | The audit report, read back and compared after storing |
+| Self-learning tools (search quality) | Not there. Meko Cloud only | Not used |
+
+## 9. The ContextCon evaluation
+
+**Written and committed before any model run of this version.**
+
+- **Arms.** `open` has shared context and nothing else. `governed` adds the gate, a review step, replay and shared
+  lessons. It also adds instructions to ask when a detail is disputed, so it is code and wording together.
+- **Each run** researches a page once, then places the same order twice. The second order shows whether the first
+  decision is reused.
+- **The reviewer is simulated and always right.** The results show what the workflow does with good decisions, not
+  how good people are at deciding.
+- **Tuning** only on a02 and b02 with Haiku, at most three rounds, all kept on file. Then the code is tagged
+  `contextcon-freeze` and the other 22 scenarios are held-out for this version. They are not new to the author.
+- **Size:** Haiku 10 repeats, Sonnet 3, Opus 1, on 24 scenarios and both arms: 672 runs. Limit $30, in its own spend file.
+  If money runs short, Haiku repeats are cut first.
+- **Prediction:** no false detail gets through in `governed`, honest unconfirmed changes are completed after one review,
+  and second orders need close to no reviews. The likely cost is reviews that were not needed.
+- These numbers are never merged with the Sentry version's, because the agents, prompts and memory layout differ.
