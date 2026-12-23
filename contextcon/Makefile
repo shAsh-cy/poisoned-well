@@ -17,4 +17,8 @@ eval:
 tables:
 	$(PY) -m showwork.report
 
-.PHONY: test demo eval tables
+# Recount the tables from the raw files, with separate code.
+audit:
+	$(PY) -m showwork.audit
+
+.PHONY: test demo eval tables audit

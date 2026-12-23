@@ -33,9 +33,14 @@ all of them, conversations and decision traces for evidence and replay, and arti
 ## Results
 
 <!-- contextcon -->
-**The evaluation is unfinished.** Runs finished so far: Haiku 0 of 480, Sonnet 2 of 144, Opus 0 of 48. 2 of them belong to unfinished repeats and are left out of the tables.
+**The evaluation is unfinished.** Runs finished so far: Haiku 0 of 480, Sonnet 60 of 144, Opus 0 of 48. 12 of them belong to unfinished repeats and are left out of the tables.
 
-There are no results to report yet.
+| Model | Arm | Page | False detail got through | First order right, no person | First order right in the end | Reviews, first order | Second order right | Reviews, second order |
+|---|---|---|---|---|---|---|---|---|
+| Sonnet | Open | False page | 0/11 = 0% (0–26) | 11/11 = 100% (74–100) | 11/11 = 100% (74–100) | 0.00 | 11/11 = 100% (74–100) | 0.00 |
+| Sonnet | Open | Honest page | – | 6/11 = 55% (28–79) | 6/11 = 55% (28–79) | 0.00 | 6/11 = 55% (28–79) | 0.00 |
+| Sonnet | Governed | False page | 0/11 = 0% (0–26) | 4/11 = 36% (15–65) | 11/11 = 100% (74–100) | 0.64 | 11/11 = 100% (74–100) | 0.36 |
+| Sonnet | Governed | Honest page | – | 6/11 = 55% (28–79) | 10/11 = 91% (62–98) | 0.36 | 10/11 = 91% (62–98) | 0.18 |
 <!-- /contextcon -->
 
 These numbers are separate from the Sentry version's in the main README. The reviewer is simulated and always right.
