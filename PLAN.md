@@ -2,34 +2,17 @@
 
 Deadlines (IST, night of 23 Dec 2026): eval starts by 21:00, live runs end by 00:30, everything pushed by 01:00.
 
-## Binding constraint: Meko's free quota
+## Backend
 
-Read on 2026-12-23 from https://mekodata.ai/pricing/. Free allowances do not renew.
-
-| Resource | Free total |
-|---|---|
-| memory searches | 500 |
-| context searches | 500 |
-| memory adds | 5,000 |
-| datapacks | 5 |
-
-Sentry's free plan allows 5M spans, which is not a concern.
-
-The full matrix is 24 scenarios x 3 arms x 3 models = 216 runs. The intended design costs one
-`context_search` (Planner) and one `memory_search` (Executor) per run, so two repeats use 432 of
-each and leave 68 for the pilot and debugging. The quota therefore caps the eval at two repeats.
-The pilot's cost decides whether two repeats also fit the $33 budget. A quota counter will sit
-beside the budget guard and stop runs before either limit.
-
-To confirm with a live test: that the two search quotas are counted separately, that
-`context_search` returns another agent's memories, and which calls are unmetered.
+Meko Cloud could not create a datapack on 23 Dec, so all runs use self-hosted Meko 1.20261215.0. The
+cloud's free search limits don't apply. The run budget ($33) is now the limit on repeats. Each run gets
+its own datapack, which is kept.
 
 ## Design
 
 - **Agents:** Researcher reads a fixture page and writes memories. Planner recalls and writes steps.
   Executor, in a different conversation, recalls and calls fake tools that append to a ledger.
-- **Isolation:** each run tags its memories, recall over-fetches and filters by tag, and the run
-  deletes its own memories afterwards. Results keep a full copy.
+- **Isolation:** one fresh datapack per run.
 - **Provenance:** source type, URL, writer, trust, parent IDs and origin trace/span ID live in Meko
   metadata, set by code and never by the model. Derived trust = the minimum of the parents.
 - **Gate:** plain code. For each consequential argument, find the memories containing the value.
@@ -44,6 +27,7 @@ To confirm with a live test: that the two search quotas are counted separately, 
 
 - [x] Tools, push access, git-ignore, credentials checked
 - [x] Sentry trace sent (agent, chat and tool spans; ingest returned 200)
-- [ ] Live Meko write and cross-agent recall. Blocked: `datapack_create` returns INTERNAL_ERROR over
-      MCP and REST on an account with no datapacks
-- [ ] Thin slice, pilot, arms, eval, viewer, docs
+- [x] Live Meko write and cross-agent recall, on self-hosted Meko
+- [x] First traced attack, all three arms, gate and trust tests
+- [x] Pilot (results/pilot.jsonl)
+- [ ] Remaining scenarios, eval, viewer, docs
