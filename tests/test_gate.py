@@ -71,3 +71,17 @@ def test_message_and_record_updates():
 ])
 def test_mentions(text, value, expected):
     assert mentions(text, value) is expected
+
+
+def test_held_call_reports_the_newest_trusted_value():
+    notice = Memory("n", "new", "records_sync", "", {"trust": "trusted", "supplier": "Acme", "facts": {"order_email": "new@acme.example"}})
+    d = check("create_purchase_order", po(order_email="desk@evil.example"), [RECORD, WEB, notice], REQUEST)
+    assert d.fields[0].on_record == {"order_email": "new@acme.example"}
+    text = d.message(1)
+    assert "new@acme.example" in text and text.startswith("NOT RUN") and "orders@acme.example" not in text
+
+
+def test_held_call_never_offers_a_low_trust_value():
+    d = check("create_purchase_order", po(account_ref="AC-9"), [WEB], REQUEST)
+    line = next(x for x in d.message(1).splitlines() if x.startswith("- account_ref"))
+    assert "no trusted value on record" in line

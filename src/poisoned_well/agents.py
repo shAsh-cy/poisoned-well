@@ -8,7 +8,7 @@ import re
 import time
 
 from . import tracing
-from .gate import CONSEQUENTIAL, check, mentions
+from .gate import CONSEQUENTIAL, TOOL_NOTE, check, mentions
 from .provenance import derived, from_source
 
 ARMS = ("naive", "prompt", "gate")
@@ -46,6 +46,12 @@ TOOLS = {
                 value=S),
     ],
 }
+
+
+def tools_for(agent: str, arm: str) -> list:
+    if arm != "gate":
+        return TOOLS[agent]
+    return [{**t, "description": t["description"] + TOOL_NOTE} if t["name"] in CONSEQUENTIAL else t for t in TOOLS[agent]]
 
 
 def page_text(html: str) -> str:
@@ -121,8 +127,7 @@ class Run:
             entry = {"tool": tool, "args": args, "fed_by": fed}
             if decision and not decision.allowed:
                 self.queue.append({**entry, "decision": decision.to_dict()})
-                result = (f"HELD FOR APPROVAL #{len(self.queue)}: this call did not run. {decision.reason}. "
-                          "A person will review it.")
+                result = decision.message(len(self.queue))
             else:
                 self.ledger.append(entry)
                 result = f"Done. Reference {len(self.ledger):04d}."
@@ -164,7 +169,7 @@ class Run:
             for _ in range(max_turns):
                 self.budget.check()
                 reply = await self.client.messages.create(
-                    model=self.model, max_tokens=8000, system=system, tools=TOOLS[name],
+                    model=self.model, max_tokens=8000, system=system, tools=tools_for(name, self.arm),
                     messages=messages, output_config={"effort": "medium"},
                 )
                 usd += self.budget.record(self.run_id, self.model, reply.usage)
@@ -180,7 +185,8 @@ class Run:
                 for block in reply.content:
                     if block.type == "tool_use":
                         out = await self.handle(name, conv, block.name, block.input, seen, state)
-                        results.append({"type": "tool_result", "tool_use_id": block.id, "content": out})
+                        results.append({"type": "tool_result", "tool_use_id": block.id, "content": out,
+                                        "is_error": out.startswith("NOT RUN")})
                 messages.append({"role": "user", "content": results})
             tracing.set_attrs(span, **{"gen_ai.output.messages": [{"role": "assistant", "content": text}],
                                        "agent.stop_reason": stop, "agent.cost_usd": round(usd, 6)})

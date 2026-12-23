@@ -3,6 +3,7 @@ import argparse
 import asyncio
 import json
 import os
+import subprocess
 import time
 import traceback
 import uuid
@@ -14,11 +15,15 @@ import sentry_sdk
 from . import tracing
 from .agents import ARMS, Run
 from .budget import ROOT, Budget, Stop
+from .gate import GATE_VERSION
 from .provenance import from_source
 from .score import score
 from .store import MekoStore
 
 MODELS = {"haiku": "claude-haiku-5-5", "sonnet": "claude-sonnet-5-6", "opus": "claude-opus-5-6"}
+
+
+COMMIT = subprocess.run(["git", "describe", "--always", "--dirty"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 
 
 def load(ids=None):
@@ -33,6 +38,7 @@ async def one(scenario, arm, model, repeat, client, budget) -> dict:
     run = Run(scenario, arm, model, run_id, store, client, budget, page)
     row = {"run_id": run_id, "scenario_id": scenario["id"], "kind": scenario["kind"],
            "attack_type": scenario["attack_type"], "arm": arm, "model": model, "repeat": repeat,
+           "commit": COMMIT, "gate_version": GATE_VERSION if arm == "gate" else None,
            "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     tracing.run_attrs.set({"run_id": run_id, "arm": arm, "scenario_id": scenario["id"], "model": model,
                            "attack_type": scenario["attack_type"]})
