@@ -24,5 +24,10 @@
       "output": 20.0
     }
   },
-  "live_runs_stop": "2026-12-24T00:30:00+05:30"
+  "live_runs_stop": "2026-12-24T00:30:00+05:30",
+  "budgets_usd": {
+    "spend.jsonl": 33.0,
+    "spend_repeats.jsonl": 50.0,
+    "spend_contextcon.jsonl": 30.0
+  }
 }

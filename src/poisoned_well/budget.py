@@ -27,7 +27,8 @@ class Budget:
     """Every API call is logged, including those of runs that later fail."""
 
     def __init__(self, path: Path = SPEND, limit: float | None = None):
-        self.path, self.limit = path, limit or PRICES["budget_stop_usd"]
+        self.path = path
+        self.limit = limit or PRICES["budgets_usd"].get(path.name, PRICES["budget_stop_usd"])
 
     @property
     def spent(self) -> float:

@@ -52,3 +52,23 @@ decision report match the raw results.
 
 Making the repository public, turning on GitHub Pages, choosing a licence, contacting organisers and publishing
 the post. These are public or legal acts in the owner's name. Steps are in NEEDS-YOU.md.
+
+# Second round, after the tag `sentry-v1`
+
+## 6. Add repeats for Opus and Sonnet
+
+**Written and committed before any added run.**
+
+The owner asked for exactly **3 more Opus repeats and 5 more Sonnet repeats** of the three original arms, on all
+24 scenarios. That takes Opus from 1 to 4 repeats and Sonnet from 3 to 8. It is 216 Opus runs and 360 Sonnet
+runs, 576 in all.
+
+- The gate, prompts, scenarios and scorer are the frozen ones. Only the budget guard's settings changed: these
+  runs have their own $50 limit and their own spend file, `results/spend_repeats.jsonl`.
+- All of it runs, whatever the results show. There is no early stop except the budget or the 00:30 IST deadline.
+  If either stops the runs, the README will say which are missing.
+- A run that errors or is cut off is kept on file, left out of the rates and run again, as before.
+- The estimate is $42, from the earlier cost per run.
+- The main tables will combine both batches. A separate table will show the first and added repeats side by
+  side, and the README and the post will say that the repeats were added after the first results were seen.
+- No prediction. The point is narrower intervals.
