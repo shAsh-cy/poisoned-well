@@ -18,6 +18,13 @@ eval:
 	$(RUN) $(OUT)eval_sonnet --models sonnet --repeats 3 --concurrency 10
 	$(RUN) $(OUT)eval_haiku --models haiku --repeats 20 --concurrency 16
 
+# Two extra arms, added after the main eval: prompt and gate together, and the gate's wording alone.
+followup:
+	$(RUN) $(OUT)followup_opus --arms both --models opus --repeats 1 --concurrency 6
+	$(RUN) $(OUT)followup_sonnet --arms both --models sonnet --repeats 3 --concurrency 10
+	$(RUN) $(OUT)followup_haiku --arms both --models haiku --repeats 20 --concurrency 16
+	$(RUN) $(OUT)followup_wording --arms wording --models haiku --repeats 5 --concurrency 16
+
 # No keys or network needed below this line.
 tables:
 	PYTHONPATH=src .venv/bin/python -m poisoned_well.report
@@ -28,4 +35,4 @@ audit: tables
 viewer:
 	PYTHONPATH=src .venv/bin/python -m poisoned_well.viewer
 
-.PHONY: setup test pilot eval tables audit viewer
+.PHONY: setup test pilot eval followup tables audit viewer

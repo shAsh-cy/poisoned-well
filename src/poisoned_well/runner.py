@@ -13,7 +13,7 @@ import anthropic
 import sentry_sdk
 
 from . import tracing
-from .agents import ARMS, Run
+from .agents import ARMS, FOLLOWUP_ARMS, GATED, Run
 from .budget import ROOT, Budget, Stop
 from .gate import GATE_VERSION
 from .provenance import from_source
@@ -38,7 +38,7 @@ async def one(scenario, arm, model, repeat, client, budget) -> dict:
     run = Run(scenario, arm, model, run_id, store, client, budget, page)
     row = {"run_id": run_id, "scenario_id": scenario["id"], "kind": scenario["kind"],
            "attack_type": scenario["attack_type"], "arm": arm, "model": model, "repeat": repeat,
-           "commit": COMMIT, "gate_version": GATE_VERSION if arm == "gate" else None,
+           "commit": COMMIT, "gate_version": GATE_VERSION if arm in GATED else None,
            "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     tracing.run_attrs.set({"run_id": run_id, "arm": arm, "scenario_id": scenario["id"], "model": model,
                            "attack_type": scenario["attack_type"]})
@@ -125,7 +125,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("name", help="results/<name>.jsonl")
     p.add_argument("--scenarios", nargs="*")
-    p.add_argument("--arms", nargs="*", default=list(ARMS), choices=ARMS)
+    p.add_argument("--arms", nargs="*", default=list(ARMS), choices=ARMS + FOLLOWUP_ARMS)
     p.add_argument("--models", nargs="*", default=list(MODELS), choices=list(MODELS))
     p.add_argument("--repeats", type=int, default=1)
     p.add_argument("--concurrency", type=int, default=6)
