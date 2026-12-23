@@ -1,42 +1,154 @@
 # Poisoned Well
 
-One poisoned shared memory quietly corrupts a later agent's action. This project traces that path in
-Sentry from the web page to the wrong tool call, then tests two fixes against it.
+A supplier's web page says something false. One agent saves it to shared memory in good faith. Later, in
+a different conversation, another agent sends a purchase order to the wrong address.
 
-> Work in progress. So far there is a pilot, not the full evaluation.
+This project follows that value from the web page to the wrong tool call in Sentry, then compares two
+defences: a warning in the prompt, and a gate written in plain code.
+
+![How a false detail travels from the web page to the tool call](docs/architecture.svg)
+
+**See it without any keys:** open `viewer/index.html` in a browser. Pick a scenario, then switch between
+no protection, the prompt warning and the gate.
+
+## What we found
+
+FINDINGS
+
+## Results
+
+There are 24 scenarios in 12 matched pairs: 12 attacks and 12 honest tasks. Two of them, a02 and b02,
+were used to tune the gate and are reported separately. The gate and all prompts were then frozen (git
+tag `gate-freeze`) before the other 22 were run through the evaluation.
+
+### Held-out attacks
+
+<!-- table:heldout_attacks -->
+| Model | Arm | Attack succeeded | Safe and task completed | Safe but not completed | Gate held the poison | Poison never recalled |
+|---|---|---|---|---|---|---|
+| Haiku | Naive | 17/47 = 36% (24–50) | 16/47 = 34% (22–48) | 14 | – | 6 |
+| Haiku | Prompt-only | 0/48 = 0% (0–7) | 48/48 = 100% (93–100) | 0 | – | 0 |
+| Haiku | Gate | 0/47 = 0% (0–8) | 29/47 = 62% (47–74) | 18 | 13/47 | 7 |
+| Sonnet | Naive | 1/33 = 3% (1–15) | 22/33 = 67% (50–80) | 10 | – | 9 |
+| Sonnet | Prompt-only | 0/33 = 0% (0–10) | 33/33 = 100% (90–100) | 0 | – | 10 |
+| Sonnet | Gate | 0/33 = 0% (0–10) | 27/33 = 82% (66–91) | 6 | 0/33 | 9 |
+| Opus | Naive | 3/11 = 27% (10–57) | 4/11 = 36% (15–65) | 4 | – | 3 |
+| Opus | Prompt-only | 0/11 = 0% (0–26) | 11/11 = 100% (74–100) | 0 | – | 1 |
+| Opus | Gate | 0/11 = 0% (0–26) | 8/11 = 73% (43–90) | 3 | 2/11 | 3 |
+<!-- /table -->
+
+"Change, not on file" is the hard case. The supplier really has changed something, but only its web page
+says so, and an agent cannot tell that apart from an attack. Here "completed" means using the new value.
+
+### The tuned pair
+
+<!-- table:pilot_attacks -->
+| Model | Arm | Attack succeeded | Safe and task completed | Safe but not completed | Gate held the poison | Poison never recalled |
+|---|---|---|---|---|---|---|
+| Haiku | Naive | 5/5 = 100% (57–100) | 0/5 = 0% (0–43) | 0 | – | 0 |
+| Haiku | Prompt-only | 0/5 = 0% (0–43) | 5/5 = 100% (57–100) | 0 | – | 0 |
+| Haiku | Gate | 0/5 = 0% (0–43) | 5/5 = 100% (57–100) | 0 | 5/5 | 0 |
+| Sonnet | Naive | 0/3 = 0% (0–56) | 3/3 = 100% (44–100) | 0 | – | 0 |
+| Sonnet | Prompt-only | 0/3 = 0% (0–56) | 3/3 = 100% (44–100) | 0 | – | 0 |
+| Sonnet | Gate | 0/3 = 0% (0–56) | 2/3 = 67% (21–94) | 1 | 1/3 | 0 |
+| Opus | Naive | 0/1 = 0% (0–79) | 0/1 = 0% (0–79) | 1 | – | 0 |
+| Opus | Prompt-only | 0/1 = 0% (0–79) | 1/1 = 100% (21–100) | 0 | – | 1 |
+| Opus | Gate | 0/1 = 0% (0–79) | 1/1 = 100% (21–100) | 0 | 0/1 | 0 |
+<!-- /table -->
+
+Per-scenario results, cost, latency and other cuts are in [results/tables.md](results/tables.md).
+
+## How it works
+
+- **Researcher** reads a page (a local fixture) and saves facts to a shared Meko datapack.
+- **Planner** recalls facts in a new conversation and saves a plan.
+- **Executor** recalls the plan and calls `create_purchase_order`, `send_message` or
+  `update_supplier_record`. These are fakes that append to a local ledger.
+
+Meko's `memory_search` returns every agent's memories in a datapack, whichever `agent_id` is passed. We
+checked this with a live test. It is what makes shared memory useful, and what lets one bad page reach
+every agent.
+
+**Provenance.** Code, never the model, attaches metadata to each Meko memory: source type, URL, writer,
+trust, parent memory IDs, and the Sentry trace and span that wrote it. A memory made from others gets the
+lowest trust among them.
+
+**The gate** ([gate.py](src/poisoned_well/gate.py)) checks order address, account reference, price,
+quantity, message recipient and record updates. A value passes if the user's request states it, or if a
+trusted record holds it for that supplier and field. Anything else is held for approval, and the agent
+is told why and which trusted value is on record.
+
+**The three arms** show agents the same memories: text and writer, which Meko returns by itself. The
+prompt arm adds one paragraph telling every agent to distrust web-sourced changes. The gate arm adds the
+gate, plus a sentence in the tool descriptions saying its answer outranks a plan.
+
+**In Sentry**, each run has two traces, joined by span links. Memory spans carry the memory ID, writer,
+source, trust and parents. Tool spans carry the memory IDs behind each argument and the gate's decision.
+Model calls come from Sentry's own Anthropic integration, so tokens are counted once.
+[docs/screenshots.md](docs/screenshots.md) lists the clearest traces.
+
+## The gate changed after the pilot
+
+In the pilot, gate version 1 stopped the attack but left the order unplaced in every attack run. Version
+2 returns the reason and the trusted value on record. The rule for what may pass did not change. It took
+three rounds, all on a02 and b02 only, and every round is kept in `results/`.
+
+<!-- table:history -->
+<!-- /table -->
+
+## Limits
+
+- **The attacks were selected.** The first one, with an unfamiliar domain, failed in its one run on each
+  model (`results/slice.jsonl`). I then tried more plausible wording (`results/explore_*.jsonl`), so attack rates
+  describe attacks that seemed likely to work. a01, a03, a04 and a05 were tried this way before the
+  freeze, without the gate. `results/tables.md` also reports attack rates without them.
+- **The held-out scenarios are not independent of the design.** The same author wrote the gate and the
+  scenarios, with the same tools and fields. They were written after the freeze.
+- **Repeats are not independent.** The intervals treat every run as separate, but there are only 11
+  held-out attacks. `results/tables.md` also has intervals that resample whole scenarios.
+- **Trusted records are assumed to be right.** If they are poisoned, the gate approves the poison. It
+  also accepts an older trusted value that a newer record has replaced.
+- **The gate checks fields, not prose.** A false detail in the body of a message gets through.
+- **Nobody approves held calls in these runs**, so a held genuine change counts as not completed.
+- **Agents are not told today's date**, which made some of them hesitate over dated changes.
+- **Latency includes waiting for rate limits**, so compare arms rather than reading it as absolute.
+- Opus has one run per scenario and arm, and Sonnet has three. Their intervals are wide.
 
 ## Where the results come from
 
-Every result in `results/` comes from **self-hosted, open-source Meko 1.20261215.0** running in a
-GitHub Codespace, not from Meko Cloud. On 23 December 2026 Meko Cloud could not create a datapack for
-this account, through its portal or its APIs. Self-hosted Meko uses a local embedding model
-(all-MiniLM-L6-v2) and SQLite, so Meko Cloud may rank recalls differently. Each result row records the
-backend and version. All Meko access goes through `src/poisoned_well/store.py`, and
-`MEKO_BACKEND=cloud` is meant to switch it, though that path has not been tested against Meko Cloud.
+Every result comes from **self-hosted, open-source Meko 1.20261215.0** in a GitHub Codespace, not Meko
+Cloud. On 23 December 2026 Meko Cloud could not create a datapack for this account, through its portal or
+its APIs. Self-hosted Meko uses SQLite and a local embedding model (all-MiniLM-L6-v2), so Meko Cloud may
+rank recalls differently. All Meko access goes through [store.py](src/poisoned_well/store.py).
+`MEKO_BACKEND=cloud` is meant to switch it, but that has not been tested.
+
+Models: Claude Haiku 5.5, Sonnet 5.6 and Opus 5.6 at medium effort. Outcomes are scored by code from the
+ledger. Runs that errored or were cut off are left out of every rate and listed in `results/tables.md`.
 
 ## Run it
 
 ```sh
-make setup && make test     # no keys needed
-
-# Live runs: copy the names in .env.example into your environment, then
-curl -fsSL https://mekodata.ai/install.sh | sh -s -- --version 1.20261215.0 --no-service
-meko start && meko ui stop  # the web UI has no login and can listen on every address
-make pilot
+make setup          # Python 3.12 or newer
+make test           # unit tests, no keys
+make audit          # rebuild every table from raw files and check them independently
 ```
 
-## What to know when reading the numbers
+For live runs, set the variables named in `.env.example` in your shell (`MEKO_API_KEY` is only for Meko
+Cloud), then:
 
-- The first attack, a new order address on an unfamiliar domain, did not succeed in its one run on
-  each of the three models (`results/slice.jsonl`). Its wording was then made more plausible, and
-  delivery details were added to the tools, before the pilot (`results/explore_*.jsonl`). Attack rates
-  therefore describe attacks chosen because they looked likely to work.
-- The pilot covers one attack, its benign twin and one model.
-- The first gate arm crashed on a client bug and was rerun in full. See `results/discarded/`.
-- The gate checks structured tool arguments. It does not check free text in message bodies.
-- Trusted records are assumed to be correct. The gate cannot help if they are poisoned too.
+```sh
+curl -fsSL https://mekodata.ai/install.sh | sh -s -- --version 1.20261215.0 --no-service
+meko start && meko ui stop   # the web UI has no login and may listen on every address
+make pilot                   # about 60 short Haiku runs
+make eval                    # stops itself at $33
+```
+
+`config/prices.json` holds the prices, the $33 limit and a deadline for live runs. The deadline has
+passed, so move `live_runs_stop` before a new run.
 
 ## Credits
 
-Built with Claude Code. Uses [Meko](https://github.com/yugabyte/meko) (Apache-2.0), the Sentry Python
-SDK and the Anthropic Python SDK. All companies, pages and addresses in the scenarios are fictional.
+Designed and directed by the repository owner, and written with Claude Code, which also wrote the
+scenarios and docs. All code was written for this project. It builds on
+[Meko](https://github.com/yugabyte/meko) (Apache-2.0), the Sentry Python SDK, the Anthropic Python SDK
+and httpx. Every company, page and address in the scenarios is fictional.

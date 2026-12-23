@@ -10,4 +10,20 @@ test:
 pilot:
 	$(RUN) pilot --scenarios a02 b02 --models haiku --repeats 10 --concurrency 15
 
-.PHONY: setup test pilot
+# The full matrix. Finished runs are skipped, so it can be stopped and started again.
+eval:
+	$(RUN) eval_opus --models opus --repeats 1 --concurrency 6
+	$(RUN) eval_sonnet --models sonnet --repeats 3 --concurrency 10
+	$(RUN) eval_haiku --models haiku --repeats 20 --concurrency 16
+
+# No keys or network needed below this line.
+tables:
+	PYTHONPATH=src .venv/bin/python -m poisoned_well.report
+
+audit: tables
+	PYTHONPATH=src .venv/bin/python -m poisoned_well.audit
+
+viewer:
+	PYTHONPATH=src .venv/bin/python -m poisoned_well.viewer
+
+.PHONY: setup test pilot eval tables audit viewer
