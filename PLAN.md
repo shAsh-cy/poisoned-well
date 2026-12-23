@@ -33,4 +33,5 @@ its own datapack, which is kept.
 - [x] Gate v2 tuned on a02 and b02, then frozen (tag `gate-freeze`)
 - [x] Full eval: 20 Haiku, 3 Sonnet, 1 Opus repeat; audit in results/audit.txt
 - [x] Viewer, README, diagram, post draft
+- [x] Follow-up arms, decision report, CI, ContextCon draft (see DECISIONS.md)
 - [ ] Screenshots, live demo link, publish the post (owner)

@@ -24,7 +24,7 @@ It is for anyone giving several agents a shared memory. It runs on Claude Haiku 
 
 <!-- TODO before publishing: paste the live viewer link or embed a short video. -->
 
-The viewer replays saved runs. Pick a scenario, then switch between no protection, a prompt warning and the gate.
+The viewer replays saved runs. Pick a scenario, then switch between no protection, a prompt warning, the gate and both. Each run starts with a plain-language account of what happened, built by code from the saved run.
 
 ## Code
 
@@ -97,7 +97,11 @@ Both stopped every attack I scored. But the traces showed three things the headl
 
 Neither fix handles a genuine change that only the supplier's website mentions. Both used the new value in 0 of 96 such runs, against 48 of 96 with no protection. In three of those four scenarios the honest page is identical to its attack twin, so no agent could get both right. That needs a person.
 
-I would use both: the prompt for judgement, and the gate for fields that move money, because it doesn't depend on the model being careful. I haven't tested them together.
+So I ran a follow-up, with the prediction committed first: **what if you use both?** On all three models, no attack got through and the attacked orders were completed as often as with the prompt alone (219 of 220 on Haiku). But `gate.decision` was never `hold`. The gate added nothing I could measure, because the prompt always settled the question first.
+
+I also ran the gate's tool descriptions with no gate behind them. Attacks succeeded in 21 of 55 Haiku runs, much like having no protection. So the gate works because of its code, not its wording.
+
+I would still keep the gate for fields that move money, because it doesn't depend on the model being careful. That is a judgement about risk. My results don't prove it.
 
 ### How the agents perform
 
@@ -115,7 +119,7 @@ I would use both: the prompt for judgement, and the gate for fields that move mo
 | Opus | Gate | 24 | 28 | 16,498 | 2,092 | 0.1171 |
 <!-- /table -->
 
-"Tokens in" and cost cover all three agents. The gate adds little: it makes no model calls of its own, only an occasional retry. The whole project, with the pilot, tuning and failed runs, cost $24.24 over 17,633 model calls.
+"Tokens in" and cost cover all three agents. The gate adds little: it makes no model calls of its own, only an occasional retry. The whole project, with the pilot, tuning, follow-up and failed runs, cost $32.15 over 23,990 model calls.
 
 ## Traces and Screenshots
 

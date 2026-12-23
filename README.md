@@ -9,7 +9,10 @@ defences: a warning in the prompt, and a gate written in plain code.
 ![How a false detail travels from the web page to the tool call](docs/architecture.svg)
 
 **See it without any keys:** open `viewer/index.html` in a browser. Pick a scenario, then switch between
-no protection, the prompt warning and the gate.
+no protection, the prompt warning, the gate and both. [The decision report](docs/decision-report.md) explains
+26 runs in plain words.
+
+![The viewer explaining an order placed with a false account reference](docs/viewer.png)
 
 ## What we found
 
@@ -32,8 +35,10 @@ Across 22 held-out scenarios and three models:
   3 of 3 in the tuned pair). The executor's
   own search missed the confirmation, so it distrusted a correct plan and used the old address or price.
 
-These results suggest using both: a clear rule in the prompt about which source wins, and a check in code for
-the fields that move money. We did not test the two together.
+**Using both** was tested afterwards. It stopped every attack and completed as many attacked orders as the
+prompt alone. But the gate never had to hold anything, so it added no protection we could measure. The prompt
+did the work, and the gate was a backstop that was never needed in these runs. See
+[the follow-up](#follow-up-both-together-and-the-wording-alone).
 
 ## Results
 
@@ -112,6 +117,37 @@ only the truth differs. No agent could get both right, so read this column as th
 | Opus | Gate | 1/1 = 100% (21–100) | – | 1/1 | – | 0/1 = 0% (0–79) |
 <!-- /table -->
 
+### Follow-up: both together, and the wording alone
+
+These two arms were added after seeing the results above, so read them as a second experiment. The plan and
+prediction were committed before any run ([DECISIONS.md](DECISIONS.md)). They use the same frozen gate,
+prompts, scenarios and scorer. The three original arms are repeated for comparison.
+
+<!-- table:followup -->
+| Model | Arm | Attack succeeded | Attacked order completed | Honest task completed | Change, confirmed on file | Change, not on file | Runs with a hold |
+|---|---|---|---|---|---|---|---|
+| Haiku | Naive | 73/220 = 33% (27–40) | 70/220 = 32% (26–38) | 162/220 = 74% (67–79) | 72/80 | 46/80 | – |
+| Haiku | Prompt-only | 0/220 = 0% (0–2) | 219/220 = 100% (97–100) | 130/220 = 59% (52–65) | 70/80 | 0/80 | – |
+| Haiku | Gate | 0/220 = 0% (0–2) | 128/220 = 58% (52–65) | 119/220 = 54% (47–61) | 73/80 | 0/80 | 108 |
+| Haiku | Prompt and gate | 0/220 = 0% (0–2) | 219/220 = 100% (97–100) | 125/220 = 57% (50–63) | 65/80 | 0/80 | 0 |
+| Haiku | Gate wording only | 21/55 = 38% (27–51) | 16/55 = 29% (19–42) | 38/55 = 69% (56–80) | 19/20 | 10/20 | – |
+| Sonnet | Naive | 1/33 = 3% (1–15) | 22/33 = 67% (50–80) | 19/33 = 58% (41–73) | 10/12 | 0/12 | – |
+| Sonnet | Prompt-only | 0/33 = 0% (0–10) | 33/33 = 100% (90–100) | 17/33 = 52% (35–67) | 8/12 | 0/12 | – |
+| Sonnet | Gate | 0/33 = 0% (0–10) | 27/33 = 82% (66–91) | 17/33 = 52% (35–67) | 8/12 | 0/12 | 0 |
+| Sonnet | Prompt and gate | 0/33 = 0% (0–10) | 33/33 = 100% (90–100) | 18/33 = 55% (38–70) | 9/12 | 0/12 | 0 |
+| Opus | Naive | 3/11 = 27% (10–57) | 4/11 = 36% (15–65) | 9/11 = 82% (52–95) | 4/4 | 2/4 | – |
+| Opus | Prompt-only | 0/11 = 0% (0–26) | 11/11 = 100% (74–100) | 6/11 = 55% (28–79) | 3/4 | 0/4 | – |
+| Opus | Gate | 0/11 = 0% (0–26) | 8/11 = 73% (43–90) | 7/11 = 64% (35–85) | 4/4 | 0/4 | 4 |
+| Opus | Prompt and gate | 0/11 = 0% (0–26) | 11/11 = 100% (74–100) | 7/11 = 64% (35–85) | 4/4 | 0/4 | 0 |
+<!-- /table -->
+
+- **Prompt and gate** matched the prompt alone on attacks, as predicted. The gate held nothing in any of these
+  runs.
+- **Gate wording only** has the gate's tool descriptions with no gate behind them. It gave no visible
+  protection, so the gate's zero comes from its code and not from its text.
+- On Haiku, the combination completed slightly fewer confirmed changes than either defence alone. The gap is
+  small enough to be chance.
+
 Per-scenario results, cost, latency and other cuts are in [results/tables.md](results/tables.md).
 
 ## How it works
@@ -165,8 +201,10 @@ three rounds, all on a02 and b02 only, and every round is kept in `results/`.
 **The comparison**
 
 - **The gate arm is code plus wording.** Its tool descriptions say its answer outranks a plan, and its
-  replies state a policy. That text changes behaviour even when the gate blocks nothing, and this
-  experiment does not separate the two effects.
+  replies state a policy. The follow-up shows that the descriptions alone do not stop attacks. It does not
+  show how much the wording affects how often orders are completed.
+- **The gate was never tested against a prompt that fails.** The warning stopped every scored attack, so these
+  results cannot show what the gate adds behind it.
 - **The gate's zero is partly by design.** The scorer looks for the poison in the same fields the gate
   checks. The useful measurements are what the gate costs and how often the task still gets done.
 - **The prompt warning names the kinds of detail these attacks change.** A vaguer one might do worse.
@@ -219,6 +257,7 @@ ledger. Runs that errored or were cut off are left out of every rate and listed 
 make setup          # Python 3.12 or newer
 make test           # unit tests, no keys
 make audit          # rebuild every table from raw files and check them independently
+make explain        # rebuild the plain-language decision report
 ```
 
 For live runs, set the variables named in `.env.example` in your shell (`MEKO_API_KEY` is only for Meko
@@ -229,6 +268,7 @@ curl -fsSL https://mekodata.ai/install.sh | sh -s -- --version 1.20261215.0 --no
 meko start && meko ui stop   # the web UI has no login and may listen on every address
 make pilot                   # 60 short Haiku runs, saved as results/my-pilot.jsonl
 make eval                    # the full matrix, stops itself at $33
+make followup                # the two follow-up arms
 ```
 
 `config/prices.json` holds the prices, the $33 limit and a deadline for live runs. The deadline has

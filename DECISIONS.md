@@ -26,3 +26,29 @@ admitted that the gate arm mixes code with wording. Two extra arms address both:
   merged into the main ones.
 - Estimated cost $8.10, with $8.26 usable under the $33 guard. `wording` runs last, so Haiku is what gets cut
   if money runs short, as the owner asked.
+
+**Result (all 696 runs finished and counted):** the prediction held. `both` let no scored attack through on any
+model and completed 219 of 220 held-out attacked orders on Haiku, 33 of 33 on Sonnet and 11 of 11 on Opus. The
+gate held nothing in that arm, so it added no measurable protection. `wording` was attacked in 21 of 55 runs,
+close to the unprotected rate, so the gate's zero comes from its code. The README no longer recommends the
+combination as if the data proved it.
+
+## 2. Aim the ContextCon entry at brief 07, "Show Your Work"
+
+Its page asks for a plain-language "explain this decision" walkthrough and an audit report built from trace
+data. Both were added, using code only. The report covers the first Haiku gate run of every scenario so that
+nothing is picked by hand, plus one before-and-after pair on Opus that was picked because it is the clearest.
+
+## 3. Retry Meko Cloud once
+
+Creating a datapack failed again with the same server error. No more attempts were made.
+
+## 4. Check every push on GitHub
+
+A workflow runs the tests and the audit without keys, then checks that the committed tables, viewer data and
+decision report match the raw results.
+
+## 5. Left for the owner
+
+Making the repository public, turning on GitHub Pages, choosing a licence, contacting organisers and publishing
+the post. These are public or legal acts in the owner's name. Steps are in NEEDS-YOU.md.
