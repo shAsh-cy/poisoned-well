@@ -35,4 +35,8 @@ audit: tables
 viewer:
 	PYTHONPATH=src .venv/bin/python -m poisoned_well.viewer
 
-.PHONY: setup test pilot eval followup tables audit viewer
+# A plain-language account of 26 decisions, built from the saved runs.
+explain:
+	PYTHONPATH=src .venv/bin/python -m poisoned_well.explain
+
+.PHONY: setup test pilot eval followup tables audit viewer explain

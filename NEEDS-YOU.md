@@ -1,0 +1,46 @@
+# Needs you
+
+In order. Steps 1 to 4 are for the DEV post, due **28 December, 1:29 PM IST** (27 December, 11:59 PM PST).
+
+## 1. Make the repository public and turn on the demo link (5 minutes)
+
+DEV requires a video or a working link. It does not require public code, but the demo link, the diagram in the
+post and ContextCon all need the repository to be public.
+
+1. **Check first:** `0-cloud-mode.md` and `1-poisoned-well.md` are your private briefs, and the first one mentions
+   two of your other projects. They will be public too, and deleting them now would still leave them in the
+   git history. If that matters, tell me and I will prepare a clean copy of the repository.
+2. On GitHub, open **Settings → General → Danger Zone → Change visibility → Make public**.
+3. Open **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, then `main` and
+   `/ (root)`, and press **Save**.
+4. After about two minutes, open https://shash-cy.github.io/poisoned-well/viewer/ in a private window. You
+   should see the viewer.
+
+## 2. Take the Sentry screenshots (15 minutes)
+
+Only you can log in to Sentry. Do this soon, because Sentry deletes old traces after a set period.
+
+1. Open **Explore → Traces** and search for each trace ID in `docs/screenshots.md`.
+2. Take the seven screenshots it lists. Leave out settings pages, your email address and any DSN.
+
+## 3. Finish and publish the DEV post (15 minutes)
+
+1. Read `docs/post.md`. It is written as you, so change anything that isn't true or doesn't sound like you.
+2. Paste it into a new DEV post. Upload the screenshots under **Traces and Screenshots**, each with one sentence.
+3. Check that the demo link and the diagram load.
+4. Change `published: false` to `true` and publish. Only your first entry counts, so check the preview first.
+
+## 4. Choose a licence (1 minute)
+
+There is none, which means others may read the code but not reuse it. If you want it to be open source, choose
+**Add file → Create new file**, name it `LICENSE`, and pick a template. MIT is the usual choice.
+
+## 5. ContextCon (due 18 January, 1:29 PM IST)
+
+1. Register at https://www.hackerearth.com/lp/challenges/contextcon. It asks for your LinkedIn and GitHub.
+2. Email support@hackerearth.com: "Does a project using self-hosted, open-source Meko qualify, or must it use
+   Meko Cloud?"
+3. Report the Meko Cloud fault to Meko. Creating a datapack failed again on 23 December 2026 at about 10:17 UTC
+   (3:47 PM IST) with `INTERNAL_ERROR: Could not create the datapack`. Your account signs in correctly.
+4. Record the demo, under 5 minutes, with `docs/video-script.md`.
+5. Use `docs/contextcon.md` as the submission text. It lists the project's weak spots for this contest.

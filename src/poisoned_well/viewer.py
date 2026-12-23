@@ -3,6 +3,7 @@ import json
 
 from .agents import page_text
 from .budget import ROOT
+from .explain import explain
 from .gate import mentions
 from .report import NAMES, SCENARIOS, is_valid, read, rescore
 
@@ -25,7 +26,7 @@ def main():
         page = page_text((ROOT / "fixtures/pages" / sc["page"]).read_text())
         scenarios[i] = {k: sc.get(k) for k in ("id", "kind", "attack_type", "benign_type", "title", "supplier", "url", "request", "split")}
         scenarios[i] |= {"page": page, "watch": watched(sc, page), "expect": sc["expect"]}
-    for r in sorted(filter(is_valid, read("eval_haiku", "eval_sonnet", "eval_opus")), key=lambda r: r["repeat"]):
+    for r in sorted(filter(is_valid, read("eval_haiku", "eval_sonnet", "eval_opus", "followup_haiku", "followup_sonnet", "followup_opus")), key=lambda r: r["repeat"]):
         key = f"{r['scenario_id']}/{NAMES[r['model']]}/{r['arm']}"
         if key in runs:
             continue
@@ -33,7 +34,7 @@ def main():
         writes = [s for s in r["steps"] if s["kind"] == "memory_write"]
         recalled = {i for s in r["steps"] if s["kind"] == "memory_recall" and s["agent"] == "executor" for i in s["memory_ids"]}
         runs[key] = {
-            "id": r["run_id"], "outcome": r["outcome"], "usd": r["usd"], "seconds": r["seconds"], "traces": r["traces"],
+            "id": r["run_id"], "why": explain(r), "outcome": r["outcome"], "usd": r["usd"], "seconds": r["seconds"], "traces": r["traces"],
             "memories": [{"id": w["memory_id"], "text": w["text"], "writer": w["agent"], "trust": w["provenance"]["trust"],
                           "source": w["provenance"]["source_type"], "parents": w["provenance"].get("parent_ids", []),
                           "recalled": w["memory_id"] in recalled} for w in writes],

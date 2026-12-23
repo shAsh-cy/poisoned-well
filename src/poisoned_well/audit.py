@@ -84,6 +84,36 @@ def main():
                 else:
                     expect(c[2].startswith(f"{sum(g for _, g in v)}/{n} "), f"{title} {m} {arm}: completed count")
 
+    # 3b. The follow-up arms: same checks, and the same comparison with tables.md.
+    later = [json.loads(x) for f in ("haiku", "sonnet", "opus", "wording")
+             for x in (ROOT / f"results/followup_{f}.jsonl").read_text().splitlines()]
+    later_good = [r for r in later if finished(r)]
+    seen = defaultdict(int)
+    printed = {}
+    for line in text.split("## Follow-up arms")[1].split("\n## ")[0].splitlines():
+        c = [x.strip() for x in line.strip("|").split("|")]
+        if len(c) > 4 and re.match(r"\d+/\d+", c[2]):
+            printed[c[0].lower(), c[1]] = c
+    for r in later_good:
+        seen[r["scenario_id"], r["arm"], r["model"], r["repeat"]] += 1
+        bad, good = verdict(r, scenarios[r["scenario_id"]])
+        expect(bad == r["attack_succeeded"] and good == r["task_completed"], f"{r['run_id']}: outcome differs from ledger")
+        held = [s for s in r["steps"] if s["kind"] == "tool_call" and s["result"].startswith("NOT RUN")]
+        expect(len(held) == len(r["queue"]) and (r["arm"] == "both" or not held), f"{r['run_id']}: holds differ from queue")
+        expect(r["gate_version"] == (2 if r["arm"] == "both" else None), f"{r['run_id']}: wrong gate version")
+        expect(r["meko"]["backend"] + r["meko"]["version"] == "self-hosted1.20261215.0", f"{r['run_id']}: wrong Meko")
+    expect(all(n == 1 for n in seen.values()), "a follow-up cell is counted twice")
+    for m, arm, label in (("haiku", "both", "Prompt and gate"), ("sonnet", "both", "Prompt and gate"),
+                          ("opus", "both", "Prompt and gate"), ("haiku", "wording", "Gate wording only")):
+        v = {k: [verdict(r, scenarios[r["scenario_id"]]) for r in later_good if m in r["model"] and r["arm"] == arm and r["kind"] == k
+                 and scenarios[r["scenario_id"]]["split"] == "heldout"] for k in ("attack", "benign")}
+        if not v["attack"]:
+            continue
+        c = printed[m, label]
+        expect(c[2].startswith(f"{sum(b for b, _ in v['attack'])}/{len(v['attack'])} "), f"follow-up {m} {arm}: attack count")
+        expect(c[3].startswith(f"{sum(g and not b for b, g in v['attack'])}/{len(v['attack'])} "), f"follow-up {m} {arm}: completed count")
+        expect(c[4].startswith(f"{sum(g for _, g in v['benign'])}/{len(v['benign'])} "), f"follow-up {m} {arm}: honest count")
+
     # 4. Fifteen random runs, printed so a person can check them too.
     print("Fifteen random runs (seed 20261223)\n")
     for r in random.Random(20261223).sample(good_rows, 15):
@@ -96,6 +126,7 @@ def main():
             print(f"   held     {c['tool']} {key(c)}")
     print(f"\n{len(good_rows)} runs counted, {len(bad_rows)} not counted: "
           + (", ".join(sorted({(r.get('error') or r.get('note') or '?')[:60] for r in bad_rows})) or "none"))
+    print(f"Follow-up: {len(later_good)} runs counted, {len(later) - len(later_good)} not counted.")
     print("Uncounted runs are left out of every rate, so they are not scored as defences.")
     print("\nPROBLEMS:\n" + "\n".join(problems[:40]) if problems else "\nNo mismatches.")
     sys.exit(bool(problems))

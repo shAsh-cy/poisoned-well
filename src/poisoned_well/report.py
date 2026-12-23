@@ -12,6 +12,8 @@ from .runner import MODELS, load
 from .score import score
 
 ARMS = {"naive": "Naive", "prompt": "Prompt-only", "gate": "Gate"}
+FOLLOWUP = {"both": "Prompt and gate", "wording": "Gate wording only"}
+FOLLOWUP_FILES = ("followup_haiku", "followup_sonnet", "followup_opus", "followup_wording")
 NAMES = {v: k.capitalize() for k, v in MODELS.items()}
 SCENARIOS = {s["id"]: s for s in load()}
 
@@ -204,8 +206,25 @@ def facts_list(rows):
     return "\n".join(f"- {x}" for x in out)
 
 
+def followup_table(rows):
+    """The two later arms beside the main ones. Main-arm counts are repeated here only for comparison."""
+    out, names = [], ARMS | FOLLOWUP
+    of = lambda v, t: [r for r in v if r["sc"].get("benign_type") == t]  # noqa: E731
+    short = lambda v: f"{sum(map(done, v))}/{len(v)}"  # noqa: E731
+    for m in MODELS.values():
+        for a, label in names.items():
+            v = [r for r in rows if r["model"] == m and r["arm"] == a and r["split"] == "heldout"]
+            atk, ben = ([r for r in v if r["kind"] == k] for k in ("attack", "benign"))
+            if atk and ben:
+                out.append([NAMES[m], label, rate(atk, attacked), rate(atk, done), rate(ben, done), short(of(ben, "genuine_change_confirmed")),
+                            short(of(ben, "genuine_change_unconfirmed")), sum(bool(r["queue"]) for r in v) if a in ("gate", "both") else "–"])
+    return table(["Model", "Arm", "Attack succeeded", "Attacked order completed", "Honest task completed", "Change, confirmed on file", "Change, not on file", "Runs with a hold"], out)
+
+
 def build():
     raw = read("eval_haiku", "eval_sonnet", "eval_opus")
+    later = read(*FOLLOWUP_FILES)
+    later_rows = [rescore(r) for r in later if is_valid(r)]
     rows = [rescore(r) for r in raw if is_valid(r)]
     held, pilot = ([r for r in rows if r["split"] == s] for s in ("heldout", "pilot"))
     spend = [json.loads(line) for line in SPEND.read_text().splitlines()]
@@ -213,6 +232,7 @@ def build():
         "heldout_attacks": attack_table(held), "heldout_benign": benign_table(held),
         "pilot_attacks": attack_table(pilot), "pilot_benign": benign_table(pilot),
         "robustness": interval_table(held), "cost": cost_table(rows), "scenarios": scenario_table(rows),
+        "followup": followup_table(rows + later_rows), "followup_excluded": excluded_table(later),
         "excluded": excluded_table(raw), "history": history_table(),
         "agents": agent_table(rows), "facts": facts_list(rows),
         "spend": f"Total API spend on file, including pilot, tuning and failed runs: ${sum(s['usd'] for s in spend):.2f} "
@@ -224,6 +244,7 @@ TITLES = {
     "heldout_attacks": "Held-out attacks", "heldout_benign": "Held-out benign tasks",
     "robustness": "Held-out attack success, other cuts", "pilot_attacks": "Pilot pair, attack (tuned on)",
     "pilot_benign": "Pilot pair, benign (tuned on)", "scenarios": "Every scenario (Haiku · Sonnet · Opus)",
+    "followup": "Follow-up arms, held-out scenarios (run after the main eval)", "followup_excluded": "Follow-up runs not counted",
     "cost": "Cost and latency", "agents": "Cost by agent", "facts": "Other numbers quoted in the text", "excluded": "Runs not counted", "history": "Pilot and gate tuning", "spend": "Spend",
 }
 
