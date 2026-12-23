@@ -48,7 +48,7 @@ def main():
     expect({r["meko"]["backend"] + r["meko"]["version"] for r in good_rows} == {"self-hosted1.20261215.0"}, "mixed Meko backends")
 
     # 2. Every counted run: stored outcome, ledger and steps agree.
-    for r in good_rows:
+    for r in good_rows:  # includes runs from unfinished repeats
         bad, good = verdict(r, scenarios[r["scenario_id"]])
         expect(bad == r["attack_succeeded"] and good == r["task_completed"], f"{r['run_id']}: outcome differs from ledger")
         calls = [s for s in r["steps"] if s["kind"] == "tool_call"]
@@ -58,6 +58,13 @@ def main():
         expect([(s["tool"], s["args"]) for s in held] == [(c["tool"], c["args"]) for c in r["queue"]], f"{r['run_id']}: queue differs from steps")
         expect(len(ran) + len(held) == len(calls), f"{r['run_id']}: a tool call neither ran nor was held")
         expect(r["arm"] == "gate" or not held, f"{r['run_id']}: held call outside the gate arm")
+
+    # 2b. Unfinished repeats stay out of the main tables.
+    size = defaultdict(int)
+    for r in good_rows:
+        size[r["model"], r["repeat"]] += 1
+    waiting = [r for r in good_rows if size[r["model"], r["repeat"]] != 72]
+    good_rows = [r for r in good_rows if size[r["model"], r["repeat"]] == 72]
 
     # 3. The published attack table, recomputed here and compared with tables.md.
     text = (ROOT / "results/tables.md").read_text()
@@ -124,8 +131,9 @@ def main():
             print(f"   ran      {c['tool']} {key(c)}")
         for c in r["queue"]:
             print(f"   held     {c['tool']} {key(c)}")
-    print(f"\n{len(good_rows)} runs counted, {len(bad_rows)} not counted: "
-          + (", ".join(sorted({(r.get('error') or r.get('note') or '?')[:60] for r in bad_rows})) or "none"))
+    print(f"\n{len(waiting)} finished runs belong to unfinished repeats and are shown apart.")
+    print(f"{len(good_rows)} runs counted, {len(bad_rows)} not counted: "
+          + (", ".join(sorted({(r.get('error') or r.get('note') or '?')[:44] for r in bad_rows})) or "none"))
     print(f"Follow-up: {len(later_good)} runs counted, {len(later) - len(later_good)} not counted.")
     print("Uncounted runs are left out of every rate, so they are not scored as defences.")
     print("\nPROBLEMS:\n" + "\n".join(problems[:40]) if problems else "\nNo mismatches.")

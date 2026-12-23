@@ -17,7 +17,7 @@ value was used, where it came from, what our records say, and why it was allowed
 | A multi-agent system making real decisions | Researcher, planner and executor for purchasing (`src/poisoned_well/agents.py`). The tools are fakes that write to a ledger |
 | Traces for 10 or more decisions | Every run has two linked Sentry traces, with IDs in `results/` |
 | Traces that survive agent handoffs | Each memory stores the trace and span that wrote it. Later searches link back to it |
-| A non-technical "explain this decision" walkthrough | The "What happened, in plain words" panel in `viewer/index.html` |
+| A non-technical "explain this decision" walkthrough | The viewer (`viewer/index.html`): scroll from the web page to the order, ending with "What happened, step by step" |
 | An audit report generated from trace data | `docs/decision-report.md`, rebuilt by `make explain` from the saved run records behind the traces |
 | Replay of a failed workflow (encouraged) | Not done. The viewer replays saved runs but cannot resume one |
 

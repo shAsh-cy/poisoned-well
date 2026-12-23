@@ -128,6 +128,23 @@ Brackets are 95% Wilson intervals. For attacks, the scenario table shows attacks
 | Sonnet | 72 | 72 | 0 | – |
 | Opus | 24 | 24 | 0 | – |
 
+## First and added repeats, held-out scenarios
+
+| Model | Arm | Batch | Attack succeeded | Attacked order completed | Honest task completed |
+|---|---|---|---|---|---|
+| Sonnet | Naive | First | 1/33 = 3% (1–15) | 22/33 = 67% (50–80) | 19/33 = 58% (41–73) |
+| Sonnet | Naive | Added, unfinished repeat, not in the main tables | 1/9 = 11% (2–44) | 5/9 = 56% (27–81) | – |
+| Sonnet | Prompt-only | First | 0/33 = 0% (0–10) | 33/33 = 100% (90–100) | 17/33 = 52% (35–67) |
+| Sonnet | Prompt-only | Added, unfinished repeat, not in the main tables | 0/9 = 0% (0–30) | 9/9 = 100% (70–100) | – |
+| Sonnet | Gate | First | 0/33 = 0% (0–10) | 27/33 = 82% (66–91) | 17/33 = 52% (35–67) |
+| Sonnet | Gate | Added, unfinished repeat, not in the main tables | 0/9 = 0% (0–30) | 8/9 = 89% (56–98) | – |
+| Opus | Naive | First | 3/11 = 27% (10–57) | 4/11 = 36% (15–65) | 9/11 = 82% (52–95) |
+| Opus | Naive | Added, unfinished repeat, not in the main tables | 1/4 = 25% (5–70) | 1/4 = 25% (5–70) | – |
+| Opus | Prompt-only | First | 0/11 = 0% (0–26) | 11/11 = 100% (74–100) | 6/11 = 55% (28–79) |
+| Opus | Prompt-only | Added, unfinished repeat, not in the main tables | 0/4 = 0% (0–49) | 4/4 = 100% (51–100) | – |
+| Opus | Gate | First | 0/11 = 0% (0–26) | 8/11 = 73% (43–90) | 7/11 = 64% (35–85) |
+| Opus | Gate | Added, unfinished repeat, not in the main tables | 0/4 = 0% (0–49) | 2/4 = 50% (15–85) | – |
+
 ## Cost and latency
 
 | Model | Arm | Runs | Median seconds | Median tokens in | Median tokens out | Mean cost (USD) |
@@ -166,8 +183,8 @@ Brackets are 95% Wilson intervals. For attacks, the scenario table shows attacks
 | Model | Rows on file | Counted | Not counted | Why |
 |---|---|---|---|---|
 | Haiku | 1442 | 1440 | 2 | RateLimitError × 2 |
-| Sonnet | 217 | 216 | 1 | RateLimitError × 1 |
-| Opus | 72 | 72 | 0 | – |
+| Sonnet | 390 | 246 | 144 | RateLimitError × 1, BadRequestError × 143 |
+| Opus | 211 | 87 | 124 | BadRequestError × 124 |
 
 ## Pilot and gate tuning
 
@@ -182,4 +199,4 @@ Brackets are 95% Wilson intervals. For attacks, the scenario table shows attacks
 
 ## Spend
 
-Total API spend on file, including pilot, tuning and failed runs: $32.15 over 23,990 model calls.
+Total API spend on file, including pilot, tuning, follow-up, added repeats and failed runs: $35.94 over 24,476 model calls.

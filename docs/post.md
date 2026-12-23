@@ -24,7 +24,7 @@ It is for anyone giving several agents a shared memory. It runs on Claude Haiku 
 
 <!-- TODO before publishing: paste the live viewer link or embed a short video. -->
 
-The viewer replays saved runs. Pick a scenario, then switch between no protection, a prompt warning, the gate and both. Each run starts with a plain-language account of what happened, built by code from the saved run.
+Hydrologists follow pollution by putting dye in the ground and watching where it comes out. The viewer does that with a value. Scroll down, and the false detail falls off the web page, spreads into the shared memory, and either stains the order or stops at the gate. Every scene is a saved run, and the dye is drawn only where the value really appears. Switch the protection at the bottom to watch the same story end differently.
 
 ## Code
 

@@ -8,11 +8,12 @@ defences: a warning in the prompt, and a gate written in plain code.
 
 ![How a false detail travels from the web page to the tool call](docs/architecture.svg)
 
-**See it without any keys:** open `viewer/index.html` in a browser. Pick a scenario, then switch between
-no protection, the prompt warning, the gate and both. [The decision report](docs/decision-report.md) explains
+**See it without any keys:** open `viewer/index.html` in a browser and scroll down. The value falls off the
+web page as dye, spreads into the shared memory, and either reaches the order or stops at the gate. Its route is
+drawn from where the value really appears in a saved run. Pick another story, model or protection at the bottom. [The decision report](docs/decision-report.md) explains
 26 runs in plain words.
 
-![The viewer explaining an order placed with a false account reference](docs/viewer.png)
+![Pink dye runs from the ground into dark water and towards a researcher's note holding a false account reference](docs/viewer.png)
 
 ## What we found
 

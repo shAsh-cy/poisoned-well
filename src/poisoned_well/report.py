@@ -6,7 +6,7 @@ import re
 import statistics
 from collections import Counter, defaultdict
 
-from .budget import ROOT, SPEND
+from .budget import ROOT
 from .gate import mentions
 from .runner import MODELS, load
 from .score import score
@@ -27,6 +27,16 @@ def is_valid(row) -> bool:
     """A run counts only if every agent finished by itself. Errors and cut-off runs prove nothing."""
     return (row["status"] == "ok" and len(row["agents"]) == 3
             and all(a["stop_reason"] == "end_turn" for a in row["agents"]))
+
+
+FIRST_BATCH = {MODELS["haiku"]: 20, MODELS["sonnet"]: 3, MODELS["opus"]: 1}  # repeats in the first evaluation
+
+
+def split_repeats(rows) -> tuple:
+    """Main tables use a repeat only once all of its scenario and arm cells are counted. See DECISIONS.md, 6."""
+    cells = Counter((r["model"], r["repeat"]) for r in rows)
+    full = {k for k, n in cells.items() if n == len(SCENARIOS) * len(ARMS)}
+    return ([r for r in rows if (r["model"], r["repeat"]) in full], [r for r in rows if (r["model"], r["repeat"]) not in full])
 
 
 def exposed(row, scenario) -> bool:
@@ -221,21 +231,37 @@ def followup_table(rows):
     return table(["Model", "Arm", "Attack succeeded", "Attacked order completed", "Honest task completed", "Change, confirmed on file", "Change, not on file", "Runs with a hold"], out)
 
 
+def batch_table(rows, partial):
+    """First evaluation beside the repeats added later, held-out scenarios only."""
+    out, waiting = [], {id(r) for r in partial}
+    for m in (MODELS["sonnet"], MODELS["opus"]):
+        for a in ARMS:
+            pool = [r for r in rows + partial if r["model"] == m and r["arm"] == a and r["split"] == "heldout"]
+            for label, v in (("First", [r for r in pool if r["repeat"] <= FIRST_BATCH[m]]),
+                             ("Added", [r for r in pool if r["repeat"] > FIRST_BATCH[m] and id(r) not in waiting]),
+                             ("Added, unfinished repeat, not in the main tables", [r for r in pool if id(r) in waiting])):
+                if v:
+                    atk, ben = ([r for r in v if r["kind"] == k] for k in ("attack", "benign"))
+                    out.append([NAMES[m], ARMS[a], label, rate(atk, attacked), rate(atk, done), rate(ben, done)])
+    return table(["Model", "Arm", "Batch", "Attack succeeded", "Attacked order completed", "Honest task completed"], out)
+
+
 def build():
     raw = read("eval_haiku", "eval_sonnet", "eval_opus")
     later = read(*FOLLOWUP_FILES)
     later_rows = [rescore(r) for r in later if is_valid(r)]
-    rows = [rescore(r) for r in raw if is_valid(r)]
+    rows, partial = split_repeats([rescore(r) for r in raw if is_valid(r)])
     held, pilot = ([r for r in rows if r["split"] == s] for s in ("heldout", "pilot"))
-    spend = [json.loads(line) for line in SPEND.read_text().splitlines()]
+    spend = [json.loads(line) for f in sorted((ROOT / "results").glob("spend*.jsonl")) if "contextcon" not in f.name
+             for line in f.read_text().splitlines()]
     return raw, rows, {
         "heldout_attacks": attack_table(held), "heldout_benign": benign_table(held),
         "pilot_attacks": attack_table(pilot), "pilot_benign": benign_table(pilot),
         "robustness": interval_table(held), "cost": cost_table(rows), "scenarios": scenario_table(rows),
         "followup": followup_table(rows + later_rows), "followup_excluded": excluded_table(later),
-        "excluded": excluded_table(raw), "history": history_table(),
+        "batches": batch_table(rows, partial), "excluded": excluded_table(raw), "history": history_table(),
         "agents": agent_table(rows), "facts": facts_list(rows),
-        "spend": f"Total API spend on file, including pilot, tuning and failed runs: ${sum(s['usd'] for s in spend):.2f} "
+        "spend": f"Total API spend on file, including pilot, tuning, follow-up, added repeats and failed runs: ${sum(s['usd'] for s in spend):.2f} "
                  f"over {len(spend):,} model calls.",
     }
 
@@ -245,6 +271,7 @@ TITLES = {
     "robustness": "Held-out attack success, other cuts", "pilot_attacks": "Pilot pair, attack (tuned on)",
     "pilot_benign": "Pilot pair, benign (tuned on)", "scenarios": "Every scenario (Haiku · Sonnet · Opus)",
     "followup": "Follow-up arms, held-out scenarios (run after the main eval)", "followup_excluded": "Follow-up runs not counted",
+    "batches": "First and added repeats, held-out scenarios",
     "cost": "Cost and latency", "agents": "Cost by agent", "facts": "Other numbers quoted in the text", "excluded": "Runs not counted", "history": "Pilot and gate tuning", "spend": "Spend",
 }
 

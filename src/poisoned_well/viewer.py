@@ -5,7 +5,7 @@ from .agents import page_text
 from .budget import ROOT
 from .explain import explain
 from .gate import mentions
-from .report import NAMES, SCENARIOS, is_valid, read, rescore
+from .report import ARMS, FOLLOWUP_FILES, NAMES, SCENARIOS, attacked, done, is_valid, read, rescore, split_repeats
 
 
 def watched(sc, page) -> list:
@@ -35,14 +35,23 @@ def main():
         recalled = {i for s in r["steps"] if s["kind"] == "memory_recall" and s["agent"] == "executor" for i in s["memory_ids"]}
         runs[key] = {
             "id": r["run_id"], "why": explain(r), "outcome": r["outcome"], "usd": r["usd"], "seconds": r["seconds"], "traces": r["traces"],
-            "memories": [{"id": w["memory_id"], "text": w["text"], "writer": w["agent"], "trust": w["provenance"]["trust"],
+            "memories": [{"id": w["memory_id"], "text": w["text"], "writer": w["agent"], "trust": w["provenance"]["trust"], "facts": w["provenance"].get("facts") or {},
                           "source": w["provenance"]["source_type"], "parents": w["provenance"].get("parent_ids", []),
                           "recalled": w["memory_id"] in recalled} for w in writes],
             "calls": [{"tool": s["tool"], "args": s["args"], "fed_by": s["fed_by"], "result": s["result"],
                        "fields": s["decision"]["fields"] if s["decision"] else None} for s in r["steps"] if s["kind"] == "tool_call"],
             "final": next((s["text"] for s in reversed(r["steps"]) if s["kind"] == "final" and s["agent"] == "executor"), ""),
         }
-    data = json.dumps({"scenarios": scenarios, "runs": runs}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    # Every held-out attack run behind the tables, as [poisoned, completed, neither].
+    counted, _ = split_repeats([rescore(r) for r in read("eval_haiku", "eval_sonnet", "eval_opus") if is_valid(r)])
+    counted += [rescore(r) for r in read(*FOLLOWUP_FILES) if is_valid(r)]
+    totals = {}
+    for m in NAMES.values():
+        for a in (*ARMS, "both"):
+            v = [r for r in counted if NAMES[r["model"]] == m and r["arm"] == a and r["split"] == "heldout" and r["kind"] == "attack"]
+            hit, fine = sum(map(attacked, v)), sum(map(done, v))
+            totals[f"{m}/{a}"] = [hit, fine, len(v) - hit - fine]
+    data = json.dumps({"scenarios": scenarios, "runs": runs, "totals": totals}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     (ROOT / "viewer/data.js").write_text(f"window.WELL = {data};\n")
     print(f"{len(runs)} runs packed, {len(data) / 1e6:.1f} MB")
 
