@@ -63,7 +63,7 @@ td.v{font-family:var(--mono);font-size:13px}
 .stage>.end.bad{color:var(--bad)}.stage>.end.ok{color:var(--clean)}
 .ids{font-family:var(--mono);font-size:12px;color:var(--dim);overflow-wrap:anywhere}
 .menu{display:none}
-@media(max-width:820px){.shell{display:block}nav{position:static;height:auto;padding:16px 0}nav .list{display:none}nav.open .list{display:block}.menu{display:block;margin:0 20px;width:auto;border:1px solid #a3b8b0;border-radius:4px;text-align:center}.mem{grid-template-columns:1fr}th:nth-child(3),td:nth-child(3){display:none}}
+@media(max-width:820px){.shell{display:block}nav{position:static;height:auto;padding:16px 0}nav .list{display:none}nav.open .list{display:block}.menu{display:block;margin:0 20px;width:auto;border:1px solid #a3b8b0;border-radius:4px;text-align:center}.mem{grid-template-columns:1fr}table,tbody,tr,td{display:block}th{display:none}tr{border-top:1px solid var(--line);padding:6px 0}td{border:0;padding:1px 0}td:first-child{font-weight:600}}
 </style>
 </head>
 <body>
@@ -106,10 +106,10 @@ function call(c, run, w, sc) {
   const names = Object.fromEntries(run.memories.map(m => [m.id, m]));
   const held = c.result.startsWith("NOT RUN");
   const rows = Object.entries(c.args).filter(([k]) => k in c.fed_by).map(([k, v]) => {
-    const from = [...new Set(c.fed_by[k].map(i => names[i]).filter(Boolean).map(m => `${WHO[m.writer]}`))];
+    const from = [...new Set(c.fed_by[k].map(i => names[i]).filter(Boolean).map(m => `${WHO[m.writer]} <span class="trust ${m.trust === "low" ? "low" : ""}">${m.trust === "low" ? "low trust" : "trusted"}</span>`))];
     const asked = has(sc.request, [String(v)]);
     const f = c.fields && c.fields.find(f => f.argument === k);
-    return `<tr><td>${esc(k)}</td><td class="v">${v === "" ? "(empty)" : tint(v, w)}</td><td>${asked ? "The request" : from.map(esc).join(", ") || "Not found in memory"}</td>${c.fields ? `<td>${f ? (f.allowed ? "Allowed: " : "<span class=stop>Held: </span>") + esc(f.reason) : "Not checked"}</td>` : ""}</tr>`;
+    return `<tr><td>${esc(k)}</td><td class="v">${v === "" ? "(empty)" : tint(v, w)}</td><td>${asked ? "The request" : from.join("<br>") || "Not found in memory"}</td>${c.fields ? `<td>${f ? (f.allowed ? "Allowed: " : "<span class=stop>Held: </span>") + esc(f.reason) : "Not checked"}</td>` : ""}</tr>`;
   }).join("");
   const body = c.args.body ? `<details><summary>Message text</summary><div class="long">${tint(c.args.body, w)}</div></details>` : "";
   return `<div class="slab call ${held ? "held" : ""}"><h4>${esc(c.tool)}</h4>${held ? '<p class="stop">Stopped by the gate. This call did not run.</p>' : ""}<table><tr><th>Argument</th><th>Value</th><th>Where it came from</th>${c.fields ? "<th>Gate</th>" : ""}</tr>${rows}</table>${body}</div>`;

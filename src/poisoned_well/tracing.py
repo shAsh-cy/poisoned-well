@@ -27,7 +27,7 @@ def init() -> bool:
         # All prompts are fictional fixtures, so recording them is safe.
         data_collection={"gen_ai": {"inputs": True, "outputs": True}},
         server_name="sandbox",
-        # Memory and chat spans already cover these requests.
+        # HTTP spans would repeat what the memory and chat spans show.
         disabled_integrations=[HttpxIntegration, Httpx2Integration],
         trace_propagation_targets=[],
     )

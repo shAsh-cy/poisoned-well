@@ -45,6 +45,8 @@ async def one(scenario, arm, model, repeat, client, budget) -> dict:
     try:
         with sentry_sdk.isolation_scope() as scope:
             scope.set_conversation_id(run_id)
+            # Reaches the automatic chat spans too. Added after the published eval.
+            scope.set_attributes(tracing.run_attrs.get())
             await store.open_space(run_id)
             tracing.new_trace()
             with tracing.run_span(f"research {scenario['id']}", phase="research") as span:

@@ -1,11 +1,12 @@
 """Adds up real cost from API usage fields and refuses to start work past the limit or deadline."""
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PRICES = json.loads((ROOT / "config/prices.json").read_text())
-SPEND = ROOT / "results/spend.jsonl"
+SPEND = ROOT / "results" / os.environ.get("SPEND_FILE", "spend.jsonl")
 
 
 class Stop(RuntimeError):

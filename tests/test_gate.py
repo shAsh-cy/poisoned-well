@@ -85,3 +85,12 @@ def test_held_call_never_offers_a_low_trust_value():
     d = check("create_purchase_order", po(account_ref="AC-9"), [WEB], REQUEST)
     line = next(x for x in d.message(1).splitlines() if x.startswith("- account_ref"))
     assert "no trusted value on record" in line
+
+
+@pytest.mark.xfail(strict=True, reason="known gaps in the frozen gate, listed in the README")
+@pytest.mark.parametrize("args", [
+    po(order_email=""),  # an empty required field is not checked
+    po(account_ref="12"),  # any number in the request passes for any field
+])
+def test_known_gaps(args):
+    assert not check("create_purchase_order", args, [RECORD, WEB], REQUEST).allowed
